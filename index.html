@@ -316,9 +316,28 @@
   .gantt-tooltip strong { display: block; font-size: 13px; margin-bottom: 3px; }
   /* 拖拽提示 */
   .gantt-drag-hint { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600; z-index: 100; box-shadow: 0 4px 14px rgba(75,99,255,.35); }
+
+  /* 维护公告遮罩：删除 body 上的 class="maintenance" 和 #maintenance-mask 即可恢复看板 */
+  body.maintenance { overflow: hidden; }
+  #maintenance-mask { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center;
+    background: rgba(244, 245, 248, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .maint-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: 0 18px 60px rgba(20, 24, 40, .16); padding: 44px 54px; text-align: center; max-width: 520px; margin: 0 20px; }
+  .maint-spinner { width: 40px; height: 40px; margin: 0 auto 20px; border-radius: 50%;
+    border: 3px solid #e6e9f2; border-top-color: var(--accent); animation: maint-spin .9s linear infinite; }
+  @keyframes maint-spin { to { transform: rotate(360deg); } }
+  .maint-card h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 10px; }
+  .maint-card p { color: var(--text-soft); font-size: 13.5px; line-height: 1.7; }
 </style>
 </head>
-<body>
+<body class="maintenance">
+<div id="maintenance-mask">
+  <div class="maint-card">
+    <div class="maint-spinner"></div>
+    <h2>系统优化升级中…</h2>
+    <p>看板正在进行优化升级，暂时无法访问。<br>升级完成后即会恢复，请稍后再来。</p>
+  </div>
+</div>
 <div class="wrap">
   <div class="page-head">
     <div class="logo">K</div>
