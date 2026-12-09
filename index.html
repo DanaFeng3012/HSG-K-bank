@@ -733,12 +733,16 @@ const CONFIG = {
 
   // ===== 差异需求清单（GAP）— 状态值沿用 Gap Requirement List 的 Status 原文 =====
   gapStatuses: [
-    { key: "待评估",               label: "待评估",               color: "#f2f3f5", text: "#86909c" },
-    { key: "待行方提供材料",       label: "待行方提供材料",       color: "#fdf3d8", text: "#ad8b00" },
-    { key: "需与行方沟通需求细节",  label: "需与行方沟通需求细节",  color: "#fff1e0", text: "#f77234" },
-    { key: "方案编写中",           label: "方案编写中",           color: "#eef1ff", text: "#4b63ff" },
-    { key: "方案已内部确认",       label: "方案已内部确认",       color: "#eafaef", text: "#3bb066" },
-    { key: "无需改造",             label: "无需改造",             color: "#f4f5f7", text: "#8a92a3" },
+    { key: "待分析",                 label: "待分析",                 color: "#f2f3f5", text: "#86909c" },
+    { key: "待行方提供材料",         label: "待行方提供材料",         color: "#fdf3d8", text: "#ad8b00" },
+    { key: "需与行方沟通需求细节",    label: "需与行方沟通需求细节",    color: "#fff1e0", text: "#f77234" },
+    { key: "待行方确认方案",         label: "待行方确认方案",         color: "#e8f3ff", text: "#1677ff" },
+    { key: "需求设计中",             label: "需求设计中",             color: "#eef1ff", text: "#4b63ff" },
+    { key: "待内部进行方案评审",      label: "待内部进行方案评审",      color: "#f0eafe", text: "#7a5af5" },
+    { key: "方案已内部确认",         label: "方案已内部确认",         color: "#eafaef", text: "#3bb066" },
+    { key: "无需改造",               label: "无需改造",               color: "#f4f5f7", text: "#8a92a3" },
+    { key: "经与行方沟通确认取消",    label: "经与行方沟通确认取消",    color: "#f4f5f7", text: "#8a92a3" },
+    { key: "重复需求",               label: "重复需求",               color: "#f4f5f7", text: "#8a92a3" },
   ],
 
   // ===== Action item — 状态沿用 Gap Action item 的 Status 原文 =====
@@ -1868,8 +1872,8 @@ const EYE_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
 
 function gapConfirmBucket(g) {
   const st = String(g.status || "");
-  if (/方案已内部确认|无需改造/.test(st)) return "confirmed";
-  if (/方案编写中|设计中/.test(st)) return "designing";
+  if (/方案已内部确认|无需改造|取消|重复需求/.test(st)) return "confirmed";
+  if (/需求设计中|方案评审|设计中/.test(st)) return "designing";
   return "unconfirmed";
 }
 
@@ -3452,10 +3456,10 @@ function gapStage(g) {
   if (actionsOfGap(g).some(isOpenAction)) return "pendingAction";
   const s = `${g.status || ""} ${g.pendingAction || ""}`;
   if (/无需改造|no change/i.test(s)) return "nochange";
-  if (/solution provided|方案已内部确认|已内部确认/i.test(s)) return "solution";
+  if (/solution provided|方案已内部确认|已内部确认|无需改造|取消|重复需求/i.test(s)) return "solution";
   if (/待行方提供|pending action item/i.test(s)) return "pendingAction";
-  if (/沟通需求细节|ba confirm|待 ?ba/i.test(s)) return "pendingBA";
-  if (/方案编写|待 ?sa|sa provide/i.test(s)) return "pendingSA";
+  if (/沟通需求细节|待分析|ba confirm|待 ?ba/i.test(s)) return "pendingBA";
+  if (/设计|方案评审|待 ?sa|sa provide/i.test(s)) return "pendingSA";
   return "other";
 }
 
@@ -3625,16 +3629,16 @@ function reqFields(kind) {
     { key: "customization",label: "Customization / Gap 客制化", type: "textarea", full: true },
     { key: "solutionCn",   label: "system design solution / 系统设计方案", type: "textarea", full: true },
     { key: "solutionEn",   label: "English Solution",        type: "textarea", full: true },
+    { key: "imageDemo",    label: "方案示例图 / 批量流程图 / 报表示例", type: "textarea", full: true },
+    { key: "useCase",      label: "user case / user story", type: "textarea", full: true },
     { key: "mandays",      label: "工作量评估（mandays）",    type: "text" },
     { key: "actualMandays",label: "实际工作量（Actual）",     type: "text" },
-    { key: "devComplexity",label: "Dev Complexity",          type: "text" },
     { key: "docNo",        label: "方案文档编号",             type: "text" },
     { key: "planSubmitDate",label: "计划方案提交日期",        type: "date" },
     { key: "confirmDate",  label: "需求确认日期",             type: "date" },
     { key: "uatDate",      label: "计划更新 UAT 日期",        type: "date" },
     { key: "contractNo",   label: "合同编号",                 type: "text" },
     { key: "remark",       label: "备注 Remark",             type: "textarea", full: true },
-    { key: "remark2",      label: "备注 2",                  type: "textarea", full: true },
   ];
   return [
     { key: "actionId",       label: "Action ID",         type: "text", ph: "1" },
@@ -3778,11 +3782,13 @@ const REQ_XLSX_COLS = {
     ["module", "Module"], ["gapId", "Gap ID"], ["reqNo", "REQ No"], ["raisedDate", "Raised Date"],
     ["support", "Support"], ["description", "Requirement Description"], ["customization", "Customization"],
     ["ba", "HSG BA"], ["pendingAction", "if have pending action"], ["actionIds", "Action Item ID"],
-    ["solutionCn", "system design solution"], ["solutionEn", "English Solution"], ["scope", "Scope"],
+    ["solutionCn", "system design solution"], ["solutionEn", "English Solution"],
+    ["imageDemo", "方案示例图、批量流程图、报表示例展示"], ["useCase", "user case/user story"],
+    ["scope", "Scope"],
     ["complexity", "Complexity"], ["status", "Status"], ["hsgOwner", "HSG Owner"], ["phase", "Phase"],
     ["mandays", "工作量评估"], ["actualMandays", "实际工作量"], ["remark", "备注"],
     ["docNo", "方案文档编号"], ["planSubmitDate", "计划方案提交日期"], ["confirmDate", "需求确认日期"],
-    ["uatDate", "计划更新UAT日期"], ["contractNo", "合同编号"], ["remark2", "备注2"], ["devComplexity", "Dev Complexity"],
+    ["uatDate", "计划更新UAT日期"], ["contractNo", "合同编号"],
   ],
   actions: [
     ["actionId", "Action ID"], ["module", "Module"], ["reqId", "Req ID"], ["reqDescription", "Req Description"],
