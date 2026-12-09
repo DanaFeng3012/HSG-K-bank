@@ -89,6 +89,8 @@
   td.name:hover { color: var(--accent); }
   .clamp { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .empty { color: var(--text-soft); }
+  .mod-zero { color: #c4cad6; }
+  .ov-total td { font-weight: 700; background: #fafbfd; border-top: 1px solid var(--border-strong); }
   .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; }
   .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .9; }
   .chip { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
@@ -432,7 +434,6 @@
       <span id="status-dot" style="width:7px;height:7px;border-radius:50%;background:#f59e0b"></span>
       <span id="status-text">连接中…</span>
     </span>
-    <button class="btn" id="btn-new">+ 新建条目</button>
   </div>
 
   <!-- ================= 差异需求清单 ================= -->
@@ -1865,19 +1866,64 @@ const TRASH_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" s
 
 const EYE_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12s3.6-6.5 10.5-6.5S22.5 12 22.5 12s-3.6 6.5-10.5 6.5S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
 
-function renderTable() {
-  $("#thead-row").innerHTML = `<th class="col-actions">操作</th>` + CONFIG.columns.map(c => `<th>${c.label}</th>`).join("");
-  $("#tbody").innerHTML = filtered().map(item =>
-    `<tr data-id="${item.id}">` +
-    `<td class="col-actions"><button class="icon-btn js-detail-btn" title="查看详情">${EYE_SVG}</button><button class="icon-btn js-del" title="删除">${TRASH_SVG}</button></td>` +
-    CONFIG.columns.map(c => `<td class="${[c.key === "name" ? "name" : "", c.long ? "longcell" : ""].filter(Boolean).join(" ")}">${cell(item, c)}</td>`).join("") +
-    `</tr>`
-  ).join("");
-  const find = el => items.find(i => i.id == el.closest("tr").dataset.id);
-  $("#tbody").querySelectorAll("td.name").forEach(td => td.onclick = () => openModal(find(td)));
-  $("#tbody").querySelectorAll(".js-detail").forEach(d => d.onclick = () => openDetail(find(d)));
-  $("#tbody").querySelectorAll(".js-detail-btn").forEach(b => b.onclick = e => { e.stopPropagation(); openDetail(find(b)); });
-  $("#tbody").querySelectorAll(".js-del").forEach(btn => btn.onclick = e => { e.stopPropagation(); confirmDelete(find(btn)); });
+function gapConfirmBucket(g) {
+  const st = String(g.status || "");
+  if (/方案已内部确认|无需改造/.test(st)) return "confirmed";
+  if (/方案编写中|设计中/.test(st)) return "designing";
+  return "unconfirmed";
+}
+
+/* 模块总览：只统计现有数据源（GAP 清单 + Action item），不再展示旧 Workshop 字段 */
+function renderModules() {
+  $("#thead-row").innerHTML = `<th>模块</th>
+    <th>GAP 总数</th><th>已确认</th><th>未确认</th><th>设计中</th>
+    <th>Action 总数</th><th>K Bank</th><th>HSG</th><th>N/A</th><th>Closed</th><th>Open</th>`;
+
+  const map = new Map();
+  const touch = m => {
+    const key = m || "未填模块";
+    if (!map.has(key)) map.set(key, { gaps: [], acts: [] });
+    return map.get(key);
+  };
+  REQ.gaps.forEach(g => touch(g.module).gaps.push(g));
+  REQ.actions.forEach(a => touch(a.module).acts.push(a));
+
+  const rows = Array.from(map.entries()).map(([m, v]) => {
+    const c = { gTotal: v.gaps.length, confirmed: 0, unconfirmed: 0, designing: 0 };
+    v.gaps.forEach(g => { c[gapConfirmBucket(g)]++; });
+    const a = { actTotal: v.acts.length, kbank: 0, hsg: 0, na: 0, closed: 0, open: 0 };
+    v.acts.forEach(x => {
+      const bucket = actBucketOf(x.owner);
+      if (bucket === "K Bank") a.kbank++;
+      else if (bucket === "HSG") a.hsg++;
+      else a.na++;
+      if (/closed/i.test(String(x.status || ""))) a.closed++;
+      else a.open++;
+    });
+    return { m, ...c, ...a };
+  }).sort((x, y) => y.gTotal - x.gTotal || y.actTotal - x.actTotal);
+
+  if (!rows.length) {
+    $("#tbody").innerHTML = `<tr><td colspan="11" style="text-align:center;padding:48px;color:var(--text-soft)">
+      暂无数据，请先在「差异需求清单」或「Action item」中新增 / 导入数据</td></tr>`;
+    return;
+  }
+
+  const KEYS = ["gTotal", "confirmed", "unconfirmed", "designing", "actTotal", "kbank", "hsg", "na", "closed", "open"];
+  const T = KEYS.reduce((t, k) => ({ ...t, [k]: 0 }), {});
+  rows.forEach(r => KEYS.forEach(k => { T[k] += r[k]; }));
+
+  const td = n => `<td class="${n ? "" : "mod-zero"}">${n}</td>`;
+  $("#tbody").innerHTML =
+    rows.map(r => `<tr>
+      <td style="font-weight:600">${esc(r.m)}</td>
+      ${td(r.gTotal)}${td(r.confirmed)}${td(r.unconfirmed)}${td(r.designing)}
+      ${td(r.actTotal)}${td(r.kbank)}${td(r.hsg)}${td(r.na)}${td(r.closed)}${td(r.open)}
+    </tr>`).join("") +
+    `<tr class="ov-total"><td>总数</td>
+      ${td(T.gTotal)}${td(T.confirmed)}${td(T.unconfirmed)}${td(T.designing)}
+      ${td(T.actTotal)}${td(T.kbank)}${td(T.hsg)}${td(T.na)}${td(T.closed)}${td(T.open)}
+    </tr>`;
 }
 
 function renderBoard() {
@@ -1946,17 +1992,16 @@ function render() {
   const VIEWS = ["gaps", "actions", "dashboard", "table", "gantt"];
   if (!VIEWS.includes(currentView)) currentView = "gaps";
   const isReqView = currentView === "gaps" || currentView === "actions" || currentView === "dashboard";
-  // 三大板块有自己的工具栏与统计口径，隐藏旧看板的全局统计与筛选条
-  $("#stats").classList.toggle("hidden", isReqView);
-  $("#global-toolbar").classList.toggle("hidden", isReqView);
+  const hideChrome = isReqView || currentView === "table";
+  $("#stats").classList.toggle("hidden", hideChrome);
+  $("#global-toolbar").classList.toggle("hidden", hideChrome);
   renderStats();
   $("#view-table").classList.toggle("hidden", currentView !== "table");
   $("#view-gantt").classList.toggle("hidden", currentView !== "gantt");
   $("#view-gaps").classList.toggle("hidden", currentView !== "gaps");
   $("#view-actions").classList.toggle("hidden", currentView !== "actions");
   $("#view-dashboard").classList.toggle("hidden", currentView !== "dashboard");
-  $("#btn-new").style.display = "";
-  if (currentView === "table") renderTable();
+  if (currentView === "table") renderModules();
   else if (currentView === "gantt") renderGantt();
   else if (currentView === "gaps") renderGaps();
   else if (currentView === "actions") renderActions();
@@ -4068,7 +4113,6 @@ document.querySelectorAll(".tab").forEach(tab =>
 ["#filter-status", "#filter-priority", "#search"].forEach(sel => $(sel).oninput = render);
 
 // 🔗 Firebase 模式下不再区分本地/公网——所有人读写同一个云端，编辑自动同步
-$("#btn-new").onclick = () => openModal(null);
 $("#btn-gantt-export").onclick = exportGanttJPG;
 $("#btn-settings").onclick = openSettings;
 
