@@ -3657,6 +3657,7 @@ function reqFiltered(kind) {
     if (kind === "gaps") return like(x.gapId, f.gapId) && like(x.reqNo, f.reqNo);
     // Owner 忽略空格差异：K Bank / KBank 视为同一个
     const norm = v => String(v ?? "").replace(/\s+/g, "");
+    if (f.owner === "__other__") return like(x.actionId, f.actionId) && like(x.reqId, f.reqId) && actBucketOf(x.owner) === "N/A";
     return like(x.actionId, f.actionId) && like(x.reqId, f.reqId) && like(norm(x.owner), norm(f.owner));
   });
 }
@@ -4329,7 +4330,7 @@ function renderDashboard() {
     return { g, closed, open: as.length - closed, total: as.length };
   });
 
-  const ownCard = r => `<div class="mod-card">
+  const ownCard = r => `<div class="mod-card clickable" data-owner="${esc(r.g === "N/A" ? "__other__" : r.g)}" title="点击查看该责任方的 Action item">
     <div class="mc-name">${esc(r.g)}</div>
     <div class="mc-total">${r.total}<em>Action</em></div>
     <div class="mc-track"><i style="width:${pctOf(r.closed, r.total)}%"></i></div>
@@ -4393,6 +4394,23 @@ function initReqUI() {
     if (q2) q2.value = "";
     if (st) st.value = "";
     const tab = document.querySelector('.tab[data-view="gaps"]');
+    if (tab) tab.click();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // 大盘「Action Owner × 状态」卡片 → 跳转 Action item 清单并按责任方筛选
+  const ownerCardsHost = $("#dash-actowner");
+  if (ownerCardsHost) ownerCardsHost.onclick = e => {
+    const card = e.target.closest(".mod-card[data-owner]");
+    if (!card) return;
+    Object.assign(_reqFilters.actions, {
+      actionId: "", reqId: "", owner: card.dataset.owner, status: "", module: "",
+    });
+    ["#act-q-id", "#act-q-req", "#act-q-owner"].forEach(sel => { const el = $(sel); if (el) el.value = ""; });
+    const st = $("#act-filter-status"), md = $("#act-filter-module");
+    if (st) st.value = "";
+    if (md) md.value = "";
+    const tab = document.querySelector('.tab[data-view="actions"]');
     if (tab) tab.click();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
