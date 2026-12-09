@@ -317,48 +317,113 @@
   /* 拖拽提示 */
   .gantt-drag-hint { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600; z-index: 100; box-shadow: 0 4px 14px rgba(75,99,255,.35); }
 
-  /* 维护公告遮罩：删除 body 上的 class="maintenance" 和 #maintenance-mask 即可恢复看板 */
-  body.maintenance { overflow: hidden; }
-  #maintenance-mask { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center;
-    background: rgba(244, 245, 248, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .maint-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-    box-shadow: 0 18px 60px rgba(20, 24, 40, .16); padding: 44px 54px; text-align: center; max-width: 520px; margin: 0 20px; }
-  .maint-spinner { width: 40px; height: 40px; margin: 0 auto 20px; border-radius: 50%;
-    border: 3px solid #e6e9f2; border-top-color: var(--accent); animation: maint-spin .9s linear infinite; }
-  @keyframes maint-spin { to { transform: rotate(360deg); } }
-  .maint-card h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 10px; }
-  .maint-card p { color: var(--text-soft); font-size: 13.5px; line-height: 1.7; }
+  /* ===== 差异需求清单 / Action item 清单 ===== */
+  .req-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .req-bar .search-box input { width: 250px; }
+  .req-bar select { height: 36px; }
+  .req-card { overflow-x: auto; }
+  .req-card.hidden { display: none; }
+  .req-table th, .req-table td { padding: 10px 14px; font-size: 13px; vertical-align: top; }
+  .req-table td { white-space: normal; line-height: 1.5; }
+  .req-table .req-code { font-weight: 700; color: var(--accent); cursor: pointer; white-space: nowrap; }
+  .req-table .req-module { color: var(--text); font-weight: 600; }
+  .req-table .req-desc { max-width: 460px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .req-table .req-ellipsis { max-width: 190px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .req-table .req-muted { color: var(--text-soft); font-size: 12px; }
+  .req-table tbody tr:hover { background: var(--accent-soft); }
+  .p-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .req-empty { padding: 48px 20px; text-align: center; color: var(--text-soft); font-size: 13.5px; }
+  .req-empty.hidden { display: none; }
+  .act-sum { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .act-sum.open { background: #fde2e2; color: #f53f3f; }
+  .act-sum.ok { background: #eafaef; color: #3bb066; }
+  .gap-sub td { background: #fafbfd; padding: 10px 16px 12px 40px !important; }
+  .sub-actions { display: flex; flex-direction: column; gap: 6px; }
+  .sub-act { display: grid; grid-template-columns: 58px 74px 1fr auto 88px; gap: 10px; align-items: center;
+    background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; font-size: 12.5px; }
+  .sub-act .sub-id { font-weight: 700; color: #4b63ff; white-space: nowrap; }
+  .sub-act .sub-owner { color: var(--text-soft); font-size: 11.5px; white-space: nowrap; }
+  .sub-act .sub-body { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub-act .sub-date { color: var(--text-soft); font-size: 11.5px; text-align: right; white-space: nowrap; }
+  .sub-empty { color: var(--text-soft); font-size: 12.5px; }
+
+  /* ===== 数据大盘 ===== */
+  .dash-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .dash-head h2 { font-size: 18px; font-weight: 700; }
+  .dash-head p { color: var(--text-soft); font-size: 12.5px; margin-top: 3px; }
+  .dash-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  .dash-kpi { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 14px 18px; box-shadow: var(--shadow); overflow: hidden; }
+  .dash-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+  .dash-kpi:nth-child(2)::before { background: #f7a234; }
+  .dash-kpi:nth-child(3)::before { background: #0fbf8f; }
+  .dash-kpi:nth-child(4)::before { background: #7a5af5; }
+  .dash-kpi:nth-child(5)::before { background: #f5455c; }
+  .dash-kpi .k-label { color: var(--text-soft); font-size: 12px; }
+  .dash-kpi .k-value { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; line-height: 1.1; }
+  .dash-kpi .k-sub { color: var(--text-soft); font-size: 11.5px; margin-top: 4px; }
+  .dash-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  .dash-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 16px 18px 12px; min-width: 0; }
+  .dash-card.wide { grid-column: span 1; }
+  .dash-card h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 10px; }
+  .dash-card h3 .dash-note { color: var(--text-soft); font-weight: 500; font-size: 11.5px; margin-left: 6px; }
+  .dash-chart { width: 100%; overflow: visible; }
+  .dash-chart text { font-family: var(--font); }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-row .bar-label { flex: 0 0 200px; font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-row .bar-track { flex: 1; height: 14px; background: #f2f4f8; border-radius: 7px; overflow: hidden; }
+  .bar-row .bar-fill { height: 100%; border-radius: 7px; background: linear-gradient(90deg, #6b7dff, #4b63ff); transition: width .3s ease; }
+  .bar-row .bar-val { flex: 0 0 34px; text-align: right; font-size: 12px; font-weight: 700; color: var(--text-soft); }
+  .pie-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .pie { width: 132px; height: 132px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.04); }
+  .pie-legend { flex: 1; min-width: 130px; display: flex; flex-direction: column; gap: 6px; }
+  .pie-legend > div { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-soft); }
+  .pie-legend .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .pie-legend b { margin-left: auto; color: var(--text); font-size: 12.5px; }
+  .dash-empty { padding: 34px 10px; text-align: center; color: var(--text-soft); font-size: 12.5px; }
+  .dash-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .dash-table th, .dash-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  .dash-table th:first-child, .dash-table td:first-child { text-align: left; }
+  .dash-table thead th { background: #fafbfd; color: var(--text-soft); font-size: 11.5px; font-weight: 600; }
+  .dash-table tr.total td { font-weight: 700; background: #fafbfd; }
+  .dash-table td.zero { color: #c4cad6; }
+
+  @media print {
+    body { padding: 0; background: #fff; }
+    .page-head, .tabs, #global-toolbar, #stats, .req-bar, .dash-head .btn, .toast { display: none !important; }
+    #view-dashboard { display: block !important; }
+    #view-dashboard.hidden { display: block !important; }
+    .dash-card { box-shadow: none; break-inside: avoid; }
+    .wrap { max-width: 100%; padding: 0; }
+  }
 </style>
 </head>
-<body class="maintenance">
-<div id="maintenance-mask">
-  <div class="maint-card">
-    <div class="maint-spinner"></div>
-    <h2>系统优化升级中…</h2>
-    <p>看板正在进行优化升级，暂时无法访问。<br>升级完成后即会恢复，请稍后再来。</p>
-  </div>
-</div>
+<body>
 <div class="wrap">
   <div class="page-head">
     <div class="logo">K</div>
     <div>
       <h1>K Bank · 需求分析 Workshop 追踪看板</h1>
-      <p>模块排期 · 确认/争议/讨论点 · GAP 结论 · Next Step 与交付物闭环 ｜ 排期来源：Req Plan-20261029（Option 1 · 3 轮确认）｜ 数据仅存于当前浏览器 ｜ 会议纪要为增量合并更新，已有内容不会被覆盖</p>
+      <p>差异需求清单 · Action item 追踪 · 数据大盘 ｜ 支持 Excel 增量导入导出 ｜ 数据实时同步（Firebase）｜ Action item 与 GAP 双向可追溯</p>
     </div>
   </div>
 
   <div class="tabs">
-    <div class="tab active" data-view="table">模块总览</div>
-    <div class="tab" data-view="gantt">📅 甘特图</div>
+    <div class="tab active" data-view="gaps">差异需求清单</div>
+    <div class="tab" data-view="actions">Action item</div>
+    <div class="tab" data-view="dashboard">数据大盘</div>
+    <div class="tab" data-view="table">模块总览</div>
+    <div class="tab" data-view="gantt">甘特图</div>
     <div class="tab" data-view="board">看板视图</div>
-    <div class="tab" data-view="tasks">✅ 任务看板</div>
-    <div class="tab" data-view="minutes">📝 会议纪要</div>
+    <div class="tab" data-view="tasks">任务看板</div>
+    <div class="tab" data-view="minutes">会议纪要</div>
     <div class="tab" data-view="summary">BA 汇总 / 导出</div>
   </div>
 
   <div class="stats" id="stats"></div>
 
-  <div class="toolbar">
+  <div class="toolbar" id="global-toolbar">
     <select id="filter-status"><option value="">全部阶段</option></select>
     <select id="filter-priority"><option value="">全部批次</option></select>
     <div class="search-box">
@@ -375,6 +440,103 @@
       <span id="status-text">连接中…</span>
     </span>
     <button class="btn" id="btn-new">+ 新建条目</button>
+  </div>
+
+  <!-- ================= 差异需求清单 ================= -->
+  <div id="view-gaps">
+    <div class="req-bar">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        <input id="gap-search" placeholder="搜索编号 / 模块 / 描述…" />
+      </div>
+      <select id="gap-filter-status"><option value="">全部状态</option></select>
+      <select id="gap-filter-module"><option value="">全部模块</option></select>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="gap-import" title="按 Excel 模板批量增量导入">⬆ 导入 Excel</button>
+      <button class="btn ghost" id="gap-template" title="下载导入模板">模板</button>
+      <button class="btn ghost" id="gap-export" title="导出为 Excel">⬇ 导出 Excel</button>
+      <button class="btn" id="gap-new">+ 新增差异需求</button>
+    </div>
+    <div class="card req-card">
+      <table class="req-table">
+        <thead><tr>
+          <th style="width:130px">Gap ID</th>
+          <th style="width:118px">REQ No</th>
+          <th style="width:104px">模块</th>
+          <th>需求描述</th>
+          <th style="width:136px">状态</th>
+          <th style="width:150px">Action items</th>
+          <th style="width:96px">HSG Owner</th>
+          <th style="width:110px">复杂度</th>
+          <th class="col-actions">操作</th>
+        </tr></thead>
+        <tbody id="gap-tbody"></tbody>
+      </table>
+      <div class="req-empty" id="gap-empty">还没有差异需求，点右上角「+ 新增差异需求」或用 Excel 模板批量导入。</div>
+    </div>
+  </div>
+
+  <!-- ================= Action item ================= -->
+  <div id="view-actions" class="hidden">
+    <div class="req-bar">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        <input id="act-search" placeholder="搜索编号 / 事项 / 责任人…" />
+      </div>
+      <select id="act-filter-status"><option value="">全部状态</option></select>
+      <select id="act-filter-module"><option value="">全部模块</option></select>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="act-import">⬆ 导入 Excel</button>
+      <button class="btn ghost" id="act-template">模板</button>
+      <button class="btn ghost" id="act-export">⬇ 导出 Excel</button>
+      <button class="btn" id="act-new">+ 新增 Action item</button>
+    </div>
+    <div class="card req-card">
+      <table class="req-table">
+        <thead><tr>
+          <th style="width:92px">Action ID</th>
+          <th style="width:104px">模块</th>
+          <th style="width:124px">Req ID</th>
+          <th>Action Item</th>
+          <th style="width:96px">Owner</th>
+          <th style="width:96px">状态</th>
+          <th style="width:110px">Target Date</th>
+          <th class="col-actions">操作</th>
+        </tr></thead>
+        <tbody id="act-tbody"></tbody>
+      </table>
+      <div class="req-empty" id="act-empty">还没有 Action item，点右上角「+ 新增 Action item」或用 Excel 模板批量导入。</div>
+    </div>
+  </div>
+
+  <!-- ================= 数据大盘 ================= -->
+  <div id="view-dashboard" class="hidden">
+    <div class="dash-head">
+      <div>
+        <h2>数据大盘</h2>
+        <p>数据来源：差异需求清单 + Action item，实时汇总</p>
+      </div>
+      <button class="btn ghost" id="dash-print">导出 PDF</button>
+    </div>
+    <div class="dash-kpis" id="dash-kpis"></div>
+    <div class="dash-grid">
+      <div class="dash-card wide">
+        <h3>GAP Status Overview <span class="dash-note">按模块 · 参考原表统计口径</span></h3>
+        <div id="dash-gapoverview"></div>
+      </div>
+      <div class="dash-card">
+        <h3>GAP 阶段分布</h3>
+        <div id="dash-status"></div>
+      </div>
+      <div class="dash-card wide">
+        <h3>Action Item Breakdown <span class="dash-note">Owner × Status</span></h3>
+        <div id="dash-breakdown"></div>
+      </div>
+      <div class="dash-card">
+        <h3>Action 状态分布</h3>
+        <div id="dash-actstatus"></div>
+      </div>
+    </div>
   </div>
 
   <div class="card" id="view-table">
@@ -577,6 +739,28 @@ const CONFIG = {
       { key: "done",     label: "已完成",  color: "#eafaef", text: "#3bb066" },
     ],
   },
+
+  // ===== 差异需求清单（GAP）— 状态值沿用 Gap Requirement List 的 Status 原文 =====
+  gapStatuses: [
+    { key: "待评估",               label: "待评估",               color: "#f2f3f5", text: "#86909c" },
+    { key: "待行方提供材料",       label: "待行方提供材料",       color: "#fdf3d8", text: "#ad8b00" },
+    { key: "需与行方沟通需求细节",  label: "需与行方沟通需求细节",  color: "#fff1e0", text: "#f77234" },
+    { key: "方案编写中",           label: "方案编写中",           color: "#eef1ff", text: "#4b63ff" },
+    { key: "方案已内部确认",       label: "方案已内部确认",       color: "#eafaef", text: "#3bb066" },
+    { key: "无需改造",             label: "无需改造",             color: "#f4f5f7", text: "#8a92a3" },
+  ],
+
+  // ===== Action item — 状态沿用 Gap Action item 的 Status 原文 =====
+  actionStatuses: [
+    { key: "Open",    label: "Open",    color: "#fde2e2", text: "#f53f3f" },
+    { key: "Pending", label: "Pending", color: "#fdf3d8", text: "#ad8b00" },
+    { key: "Closed",  label: "Closed",  color: "#eafaef", text: "#3bb066" },
+  ],
+  actionOwners: ["HSG", "K Bank", "N/A"],
+
+  // Firebase 数据路径（两个清单各自独立同步）
+  firebaseGapsPath: "kbank-gaps",
+  firebaseActionsPath: "kbank-actions",
 };
 
 /* ============================================================
@@ -1020,7 +1204,20 @@ function importBoardJSON() {
   inp.click();
 }
 
-let currentView = "table";
+let currentView = "gaps";
+
+/* ---- 差异需求 / Action item 数据容器（必须在首次 render 前初始化） ---- */
+const REQ = { gaps: [], actions: [] };
+const REQ_STORAGE = { gaps: "kbank-gaps-v1", actions: "kbank-actions-v1" };
+const _reqLocalWrite = { gaps: false, actions: false };
+const _reqSaveTimer = { gaps: null, actions: null };
+const _reqFilters = {
+  gaps:    { q: "", status: "", module: "" },
+  actions: { q: "", status: "", module: "" },
+};
+const reqPath = kind => kind === "gaps" ? CONFIG.firebaseGapsPath : CONFIG.firebaseActionsPath;
+const gapStatusOf = k => CONFIG.gapStatuses.find(s => s.key === k) || { key: k || "—", label: k || "—", color: "#f2f3f5", text: "#86909c" };
+const actionStatusOf = k => CONFIG.actionStatuses.find(s => s.key === k) || CONFIG.actionStatuses[0];
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1080,6 +1277,8 @@ let items = [];
   window.__refreshUI = () => {
     initFilters(); render();
   };
+  // ---- 差异需求清单 / Action item 数据加载（延后到脚本全部就绪，避免 TDZ）----
+  setTimeout(loadReqData, 0);
 })();
 
 /* ========== 任务看板 ========== */
@@ -1771,6 +1970,10 @@ function wireDnD() {
 
 function render() {
   try {
+  const isReqView = currentView === "gaps" || currentView === "actions" || currentView === "dashboard";
+  // 三大板块有自己的工具栏与统计口径，隐藏旧看板的全局统计与筛选条
+  $("#stats").classList.toggle("hidden", isReqView);
+  $("#global-toolbar").classList.toggle("hidden", isReqView);
   renderStats();
   $("#view-table").classList.toggle("hidden", currentView !== "table");
   $("#view-gantt").classList.toggle("hidden", currentView !== "gantt");
@@ -1778,6 +1981,9 @@ function render() {
   $("#view-tasks").classList.toggle("hidden", currentView !== "tasks");
   $("#view-minutes").classList.toggle("hidden", currentView !== "minutes");
   $("#view-summary").classList.toggle("hidden", currentView !== "summary");
+  $("#view-gaps").classList.toggle("hidden", currentView !== "gaps");
+  $("#view-actions").classList.toggle("hidden", currentView !== "actions");
+  $("#view-dashboard").classList.toggle("hidden", currentView !== "dashboard");
   // 任务看板视角下隐藏顶部「新建条目」按钮（该视角有专属的「新建任务」按钮）
   $("#btn-new").style.display = (currentView === "tasks") ? "none" : "";
   if (currentView === "table") renderTable();
@@ -1785,6 +1991,9 @@ function render() {
   else if (currentView === "board") renderBoard();
   else if (currentView === "tasks") renderTasks();
   else if (currentView === "minutes") renderMinutes();
+  else if (currentView === "gaps") renderGaps();
+  else if (currentView === "actions") renderActions();
+  else if (currentView === "dashboard") renderDashboard();
   else renderSummary();
   } catch(e) {
     const fullMsg = (e && e.stack) ? e.stack : String(e);
@@ -3126,6 +3335,757 @@ function confirmDelete(item) {
   overlay.querySelector("#c-cancel").onclick = close;
   overlay.querySelector("#c-ok").onclick = () => { items = items.filter(i => i.id !== item.id); persist(); close(); };
 }
+
+/* ============================================================
+   差异需求清单 + Action item + 数据大盘
+   （数据容器与字典取值在 currentView 附近声明，避免首次 render 时的 TDZ）
+   ============================================================ */
+
+function parseReqArr(val) {
+  if (Array.isArray(val)) return val.filter(Boolean);
+  if (val && typeof val === "object") return Object.values(val).filter(Boolean);
+  return null;
+}
+
+async function loadReqData() {
+  // 先用本地缓存渲染，联网后再以云端为准
+  ["gaps", "actions"].forEach(kind => {
+    try {
+      const raw = localStorage.getItem(REQ_STORAGE[kind]);
+      if (raw) REQ[kind] = JSON.parse(raw) || [];
+    } catch {}
+  });
+  render();
+
+  const fb = await initFirebase();
+  if (!fb) return;
+  ["gaps", "actions"].forEach(async kind => {
+    const ref = fb.db.ref(reqPath(kind));
+    try {
+      const snap = await ref.once("value");
+      const arr = parseReqArr(snap.val());
+      if (arr) {
+        REQ[kind] = arr;
+        localStorage.setItem(REQ_STORAGE[kind], JSON.stringify(arr));
+        render();
+      }
+    } catch (e) { console.warn("[req] read failed:", kind, e.message); }
+
+    ref.on("value", snap => {
+      if (_reqLocalWrite[kind]) { _reqLocalWrite[kind] = false; return; }
+      const arr = parseReqArr(snap.val());
+      if (arr) {
+        REQ[kind] = arr;
+        localStorage.setItem(REQ_STORAGE[kind], JSON.stringify(arr));
+        render();
+      }
+    });
+  });
+}
+
+function saveReq(kind) {
+  localStorage.setItem(REQ_STORAGE[kind], JSON.stringify(REQ[kind]));
+  if (!firebaseConfigured() || !_fb) return;
+  clearTimeout(_reqSaveTimer[kind]);
+  _reqSaveTimer[kind] = setTimeout(async () => {
+    try {
+      _reqLocalWrite[kind] = true;
+      const obj = {};
+      REQ[kind].forEach(x => { obj[x.id] = x; });
+      await _fb.db.ref(reqPath(kind)).set(obj);
+      setStatus("#3b82f6", "云端已同步 ✓");
+      setTimeout(() => setStatus("#3b82f6", "实时同步中"), 3000);
+    } catch (e) {
+      _reqLocalWrite[kind] = false;
+      showToast("保存失败：" + e.message);
+    }
+  }, 350);
+}
+
+function reqModules() {
+  const set = new Set(CONFIG.seed.map(s => s.name.replace(/【里程碑】/g, "")));
+  REQ.gaps.concat(REQ.actions).forEach(x => { if (x.module) set.add(x.module); });
+  return Array.from(set);
+}
+
+function nextReqCode(kind) {
+  if (kind === "gaps") {
+    const nums = REQ.gaps.map(x => parseInt(String(x.gapId || "").replace(/[^\d]/g, "").slice(-3), 10)).filter(n => !isNaN(n));
+    return "GAP-" + String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, "0");
+  }
+  const nums = REQ.actions.map(x => parseInt(String(x.actionId || "").replace(/[^\d]/g, ""), 10)).filter(n => !isNaN(n));
+  return String((nums.length ? Math.max(...nums) : 0) + 1);
+}
+
+/* GAP ↔ Action item 联动：主键 Req ID，兜底用 Action Item ID 文本 */
+function actionsOfGap(gap) {
+  if (!gap) return [];
+  const reqNo = String(gap.reqNo || "").trim().toUpperCase();
+  const idsText = String(gap.actionIds || "");
+  return REQ.actions.filter(a => {
+    if (reqNo && String(a.reqId || "").trim().toUpperCase() === reqNo) return true;
+    const aid = String(a.actionId || "").replace(/[^\d]/g, "");
+    if (idsText && aid) {
+      const re = new RegExp("AI[-\\s]?" + aid + "(?!\\d)");
+      if (re.test(idsText)) return true;
+    }
+    return false;
+  });
+}
+
+const isOpenAction = a => !/closed/i.test(String(a.status || ""));
+
+/* GAP 阶段归类（对应原表 Status Overview 的四类口径） */
+function gapStage(g) {
+  if (actionsOfGap(g).some(isOpenAction)) return "pendingAction";
+  const s = `${g.status || ""} ${g.pendingAction || ""}`;
+  if (/无需改造|no change/i.test(s)) return "nochange";
+  if (/solution provided|方案已内部确认|已内部确认/i.test(s)) return "solution";
+  if (/待行方提供|pending action item/i.test(s)) return "pendingAction";
+  if (/沟通需求细节|ba confirm|待 ?ba/i.test(s)) return "pendingBA";
+  if (/方案编写|待 ?sa|sa provide/i.test(s)) return "pendingSA";
+  return "other";
+}
+
+const GAP_STAGES = [
+  { key: "pendingAction", label: "Pending action item",        color: "#f77234" },
+  { key: "pendingBA",     label: "Pending for BA confirm",     color: "#ad8b00" },
+  { key: "pendingSA",     label: "Pending for SA provide solution", color: "#4b63ff" },
+  { key: "solution",      label: "Solution provided",          color: "#3bb066" },
+  { key: "nochange",      label: "无需改造",                    color: "#8a92a3" },
+  { key: "other",         label: "其他",                        color: "#c4cad6" },
+];
+
+const nowISO = () => new Date().toISOString();
+function fmtShortDate(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return String(v).slice(0, 10);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+function fmtDateCn(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return String(v);
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+/* ---- 筛选 & 渲染 ---- */
+function reqFiltered(kind) {
+  const f = _reqFilters[kind];
+  const kw = f.q.trim().toLowerCase();
+  return REQ[kind].filter(x =>
+    (!f.status || x.status === f.status) &&
+    (!f.module || x.module === f.module) &&
+    (!kw || [x.gapId, x.actionId, x.reqNo, x.reqId, x.module, x.description, x.content,
+             x.hsgOwner, x.owner, x.ba, x.support, x.solutionCn, x.remark]
+      .join(" ").toLowerCase().includes(kw))
+  );
+}
+
+function refreshReqModuleFilter(kind) {
+  const sel = $(kind === "gaps" ? "#gap-filter-module" : "#act-filter-module");
+  if (!sel) return;
+  const cur = _reqFilters[kind].module;
+  sel.innerHTML = `<option value="">全部模块</option>` +
+    reqModules().map(m => `<option value="${esc(m)}" ${m === cur ? "selected" : ""}>${esc(m)}</option>`).join("");
+}
+
+const _gapExpanded = new Set();
+
+function renderGaps() {
+  const tbody = $("#gap-tbody");
+  if (!tbody) return;
+  refreshReqModuleFilter("gaps");
+  const list = reqFiltered("gaps");
+  $("#gap-empty").classList.toggle("hidden", list.length > 0);
+  tbody.innerHTML = list.map(x => {
+    const st = gapStatusOf(x.status);
+    const acts = actionsOfGap(x);
+    const open = acts.filter(isOpenAction).length;
+    const expanded = _gapExpanded.has(x.id);
+    const summary = acts.length
+      ? `<span class="act-sum ${open ? "open" : "ok"}" data-act="toggle" data-id="${esc(x.id)}">${acts.length} 项 · ${open ? open + " Open" : "全部 Closed"} ${expanded ? "▴" : "▾"}</span>`
+      : `<span class="empty">—</span>`;
+    const main = `<tr data-id="${esc(x.id)}" class="gap-row">
+      <td><span class="req-code" data-act="edit" data-id="${esc(x.id)}">${esc(x.gapId || "—")}</span></td>
+      <td class="req-muted">${esc(x.reqNo || "—")}</td>
+      <td><div class="req-module">${esc(x.module || "—")}</div></td>
+      <td><div class="req-desc" title="${esc(x.description || "")}">${esc(x.description || "—")}</div></td>
+      <td><span class="badge" style="background:${st.color};color:${st.text}"><span class="dot"></span>${esc(st.label)}</span></td>
+      <td>${summary}</td>
+      <td>${esc(x.hsgOwner || "—")}</td>
+      <td class="req-muted">${esc(x.complexity || "—")}</td>
+      <td class="col-actions">
+        <button class="icon-btn" data-act="edit" data-id="${esc(x.id)}" title="编辑">${EYE_SVG}</button>
+        <button class="icon-btn" data-act="del" data-id="${esc(x.id)}" title="删除">${TRASH_SVG}</button>
+      </td>
+    </tr>`;
+    const sub = expanded ? `<tr class="gap-sub"><td colspan="9">${subActionsHTML(x)}</td></tr>` : "";
+    return main + sub;
+  }).join("");
+
+  tbody.querySelectorAll('[data-act="edit"]').forEach(b =>
+    b.onclick = () => openReqModal("gaps", REQ.gaps.find(x => x.id === b.dataset.id)));
+  tbody.querySelectorAll('[data-act="del"]').forEach(b =>
+    b.onclick = () => confirmReqDelete("gaps", REQ.gaps.find(x => x.id === b.dataset.id)));
+  tbody.querySelectorAll('[data-act="toggle"]').forEach(b =>
+    b.onclick = () => {
+      const id = b.dataset.id;
+      if (_gapExpanded.has(id)) _gapExpanded.delete(id); else _gapExpanded.add(id);
+      renderGaps();
+    });
+}
+
+function subActionsHTML(gap) {
+  const acts = actionsOfGap(gap);
+  if (!acts.length) return `<div class="sub-empty">该 GAP 暂无关联 Action item</div>`;
+  return `<div class="sub-actions">${acts.map(a => {
+    const st = actionStatusOf(a.status);
+    return `<div class="sub-act">
+      <span class="sub-id">AI-${esc(a.actionId || "?")}</span>
+      <span class="sub-owner">${esc(a.owner || "—")}</span>
+      <span class="sub-body">${esc(a.content || "—")}</span>
+      <span class="badge" style="background:${st.color};color:${st.text}"><span class="dot"></span>${esc(st.label)}</span>
+      <span class="sub-date">${esc(a.targetDate || "—")}</span>
+    </div>`;
+  }).join("")}</div>`;
+}
+
+function renderActions() {
+  const tbody = $("#act-tbody");
+  if (!tbody) return;
+  refreshReqModuleFilter("actions");
+  const list = reqFiltered("actions");
+  $("#act-empty").classList.toggle("hidden", list.length > 0);
+  tbody.innerHTML = list.map(x => {
+    const st = actionStatusOf(x.status);
+    return `<tr data-id="${esc(x.id)}">
+      <td><span class="req-code" data-act="edit" data-id="${esc(x.id)}">AI-${esc(x.actionId || "—")}</span></td>
+      <td><div class="req-module">${esc(x.module || "—")}</div></td>
+      <td class="req-muted">${esc(x.reqId || "—")}</td>
+      <td><div class="req-desc" title="${esc(x.content || "")}">${esc(x.content || "—")}</div></td>
+      <td>${esc(x.owner || "—")}</td>
+      <td><span class="badge" style="background:${st.color};color:${st.text}"><span class="dot"></span>${esc(st.label)}</span></td>
+      <td class="req-muted">${esc(x.targetDate || "—")}</td>
+      <td class="col-actions">
+        <button class="icon-btn" data-act="edit" data-id="${esc(x.id)}" title="编辑">${EYE_SVG}</button>
+        <button class="icon-btn" data-act="del" data-id="${esc(x.id)}" title="删除">${TRASH_SVG}</button>
+      </td>
+    </tr>`;
+  }).join("");
+
+  tbody.querySelectorAll('[data-act="edit"]').forEach(b =>
+    b.onclick = () => openReqModal("actions", REQ.actions.find(x => x.id === b.dataset.id)));
+  tbody.querySelectorAll('[data-act="del"]').forEach(b =>
+    b.onclick = () => confirmReqDelete("actions", REQ.actions.find(x => x.id === b.dataset.id)));
+}
+
+/* ---- 新增 / 编辑弹窗 ---- */
+function toInputDate(v) {
+  if (!v) return "";
+  const str = String(v).trim();
+  const m = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  const d = new Date(str);
+  if (!isNaN(d.getTime())) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  return "";
+}
+
+function reqFields(kind) {
+  if (kind === "gaps") return [
+    { key: "gapId",        label: "Gap ID",                  type: "text", ph: "GAP_FX_001" },
+    { key: "module",       label: "Module / 模块",            type: "module" },
+    { key: "reqNo",        label: "REQ No（RFP 文档编号）",   type: "text", ph: "FX-REQ-001" },
+    { key: "raisedDate",   label: "Raised Date",             type: "date" },
+    { key: "status",       label: "Status / 状态",            type: "gapstatus" },
+    { key: "pendingAction",label: "if have pending action",  type: "text", ph: "Pending action item / Solution provided" },
+    { key: "actionIds",    label: "Action Item ID",          type: "text", ph: "K Bank AI-1 (Closed), HSG AI-2 (Open)" },
+    { key: "ba",           label: "HSG BA",                  type: "text" },
+    { key: "hsgOwner",     label: "HSG Owner",               type: "text" },
+    { key: "phase",        label: "Phase / 实施阶段",         type: "text", ph: "Phase 1" },
+    { key: "scope",        label: "Scope / 范围",             type: "text", ph: "In Scope" },
+    { key: "complexity",   label: "Complexity / 复杂度",      type: "text", ph: "Middle(10-20)" },
+    { key: "support",      label: "Support（行方答复）",       type: "textarea", full: true },
+    { key: "description",  label: "Requirement Description / 需求描述", type: "textarea", full: true },
+    { key: "customization",label: "Customization / Gap 客制化", type: "textarea", full: true },
+    { key: "solutionCn",   label: "system design solution / 系统设计方案", type: "textarea", full: true },
+    { key: "solutionEn",   label: "English Solution",        type: "textarea", full: true },
+    { key: "mandays",      label: "工作量评估（mandays）",    type: "text" },
+    { key: "actualMandays",label: "实际工作量（Actual）",     type: "text" },
+    { key: "devComplexity",label: "Dev Complexity",          type: "text" },
+    { key: "docNo",        label: "方案文档编号",             type: "text" },
+    { key: "planSubmitDate",label: "计划方案提交日期",        type: "date" },
+    { key: "confirmDate",  label: "需求确认日期",             type: "date" },
+    { key: "uatDate",      label: "计划更新 UAT 日期",        type: "date" },
+    { key: "contractNo",   label: "合同编号",                 type: "text" },
+    { key: "remark",       label: "备注 Remark",             type: "textarea", full: true },
+    { key: "remark2",      label: "备注 2",                  type: "textarea", full: true },
+  ];
+  return [
+    { key: "actionId",       label: "Action ID",         type: "text", ph: "1" },
+    { key: "module",         label: "Module / 模块",      type: "module" },
+    { key: "reqId",          label: "Req ID（关联 GAP）",  type: "text", ph: "FX-REQ-001" },
+    { key: "status",         label: "Status / 状态",      type: "actstatus" },
+    { key: "owner",          label: "Owner",             type: "owner" },
+    { key: "followUp",       label: "Follow-up Required", type: "followup" },
+    { key: "department",     label: "Department",        type: "text" },
+    { key: "contact",        label: "Contact Person",    type: "text" },
+    { key: "developer",      label: "Developer",         type: "text" },
+    { key: "loggedDate",     label: "Logged Date",       type: "date" },
+    { key: "targetDate",     label: "Target Date",       type: "date" },
+    { key: "priority",       label: "Priority",          type: "text" },
+    { key: "duplicate",      label: "IF Duplicate",      type: "text", ph: "Y / N" },
+    { key: "content",        label: "Action Item（需要谁提供什么）", type: "textarea", full: true },
+    { key: "reqDescription", label: "Req Description（对应需求描述）", type: "textarea", full: true },
+    { key: "remark",         label: "Remark 备注",        type: "textarea", full: true },
+    { key: "remark2",        label: "Remark 2",          type: "textarea", full: true },
+  ];
+}
+
+function openReqModal(kind, item) {
+  const isNew = !item;
+  const d = item ? { ...item } : (kind === "gaps" ? {
+    id: "gaps-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
+    gapId: nextReqCode("gaps"), module: "", reqNo: "", status: "待评估",
+    pendingAction: "", actionIds: "", ba: "", hsgOwner: "", phase: "Phase 1",
+    scope: "In Scope", description: "", customization: "", solutionCn: "", remark: "",
+  } : {
+    id: "actions-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
+    actionId: nextReqCode("actions"), module: "", reqId: "", status: "Open",
+    owner: "HSG", followUp: "Yes - HSG", content: "", remark: "",
+  });
+  const fields = reqFields(kind);
+  const mods = reqModules();
+  const titleCode = kind === "gaps" ? (d.gapId || "") : ("AI-" + (d.actionId || ""));
+
+  const fieldHTML = f => {
+    const v = d[f.key] ?? "";
+    let ctrl;
+    if (f.type === "textarea") {
+      ctrl = `<textarea data-f="${f.key}" rows="2" placeholder="${esc(f.ph || "")}">${esc(v)}</textarea>`;
+    } else if (f.type === "module") {
+      ctrl = `<input list="req-module-list" data-f="${f.key}" value="${esc(v)}" placeholder="选择或输入模块" />`;
+    } else if (f.type === "gapstatus") {
+      ctrl = `<select data-f="${f.key}">${CONFIG.gapStatuses.map(o => `<option value="${esc(o.key)}" ${o.key === v ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`;
+    } else if (f.type === "actstatus") {
+      ctrl = `<select data-f="${f.key}">${CONFIG.actionStatuses.map(o => `<option value="${esc(o.key)}" ${o.key === v ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`;
+    } else if (f.type === "owner") {
+      ctrl = `<select data-f="${f.key}">${CONFIG.actionOwners.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+    } else if (f.type === "followup") {
+      ctrl = `<select data-f="${f.key}">${["Yes - K Bank", "Yes - HSG", "No-Closed"].map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+    } else if (f.type === "date") {
+      ctrl = `<input type="date" data-f="${f.key}" value="${esc(toInputDate(v))}" />`;
+    } else {
+      ctrl = `<input data-f="${f.key}" value="${esc(v)}" placeholder="${esc(f.ph || "")}" />`;
+    }
+    return `<div class="field" style="${f.full ? "grid-column:1 / -1" : ""}"><label>${esc(f.label)}</label>${ctrl}</div>`;
+  };
+
+  const overlay = document.createElement("div");
+  overlay.className = "overlay";
+  overlay.innerHTML = `
+    <div class="modal" style="width:860px">
+      <div class="modal-head">
+        <h2>${isNew ? "新增" : "编辑"}${kind === "gaps" ? "差异需求 " : " Action item "}${esc(titleCode)}</h2>
+        <button class="icon-btn" id="r-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <datalist id="req-module-list">${mods.map(m => `<option value="${esc(m)}"></option>`).join("")}</datalist>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px">${fields.map(fieldHTML).join("")}</div>
+      </div>
+      <div class="modal-foot">
+        ${isNew ? "" : '<button class="link-danger" id="r-del">删除</button>'}
+        <div class="spacer"></div>
+        <button class="btn ghost" id="r-cancel">取消</button>
+        <button class="btn" id="r-save">保存</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const close = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) close(); };
+  overlay.querySelector("#r-close").onclick = close;
+  overlay.querySelector("#r-cancel").onclick = close;
+
+  overlay.querySelector("#r-save").onclick = () => {
+    overlay.querySelectorAll("[data-f]").forEach(el => {
+      const key = el.dataset.f;
+      let v = el.value.trim();
+      if (el.type === "date" && v) v = fmtDateCn(v);
+      if ((key === "gapId" || key === "actionId") && !v) v = nextReqCode(kind);
+      d[key] = v;
+    });
+    d.updatedAt = nowISO();
+    if (isNew) {
+      d.createdAt = nowISO();
+      REQ[kind].unshift(d);
+    } else {
+      const i = REQ[kind].findIndex(x => x.id === d.id);
+      if (i >= 0) REQ[kind][i] = d; else REQ[kind].unshift(d);
+    }
+    saveReq(kind);
+    close();
+    showToast(`已保存 ${kind === "gaps" ? d.gapId : "AI-" + d.actionId}`);
+  };
+  if (!isNew) overlay.querySelector("#r-del").onclick = () => { close(); confirmReqDelete(kind, item); };
+}
+
+function confirmReqDelete(kind, item) {
+  if (!item) return;
+  const overlay = document.createElement("div");
+  overlay.className = "overlay";
+  overlay.innerHTML = `<div class="modal" style="width:400px">
+    <h2>删除${kind === "gaps" ? "差异需求" : " Action item"}</h2>
+    <div class="sub">确定删除「${esc(kind === "gaps" ? (item.gapId || "") : "AI-" + (item.actionId || ""))} ${esc((item.description || item.content || "").slice(0, 40))}」？此操作不可撤销。</div>
+    <div class="modal-actions">
+      <div class="spacer"></div>
+      <button class="btn ghost" id="rc-cancel">取消</button>
+      <button class="btn danger" id="rc-ok">删除</button>
+    </div></div>`;
+  document.body.appendChild(overlay);
+  const close = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) close(); };
+  overlay.querySelector("#rc-cancel").onclick = close;
+  overlay.querySelector("#rc-ok").onclick = () => {
+    REQ[kind] = REQ[kind].filter(x => x.id !== item.id);
+    saveReq(kind);
+    close();
+    showToast("已删除");
+  };
+}
+
+/* ---- Excel 导入 / 导出（SheetJS，失败回退 CSV） ---- */
+// 列顺序严格对齐【HSG】KBank GAP 差异需求文档：
+//   Gap Requirement List（27 列）/ Gap Action item（17 列）
+const REQ_XLSX_COLS = {
+  gaps: [
+    ["module", "Module"], ["gapId", "Gap ID"], ["reqNo", "REQ No"], ["raisedDate", "Raised Date"],
+    ["support", "Support"], ["description", "Requirement Description"], ["customization", "Customization"],
+    ["ba", "HSG BA"], ["pendingAction", "if have pending action"], ["actionIds", "Action Item ID"],
+    ["solutionCn", "system design solution"], ["solutionEn", "English Solution"], ["scope", "Scope"],
+    ["complexity", "Complexity"], ["status", "Status"], ["hsgOwner", "HSG Owner"], ["phase", "Phase"],
+    ["mandays", "工作量评估"], ["actualMandays", "实际工作量"], ["remark", "备注"],
+    ["docNo", "方案文档编号"], ["planSubmitDate", "计划方案提交日期"], ["confirmDate", "需求确认日期"],
+    ["uatDate", "计划更新UAT日期"], ["contractNo", "合同编号"], ["remark2", "备注2"], ["devComplexity", "Dev Complexity"],
+  ],
+  actions: [
+    ["actionId", "Action ID"], ["module", "Module"], ["reqId", "Req ID"], ["reqDescription", "Req Description"],
+    ["content", "Action Item"], ["followUp", "Follow-up Required"], ["owner", "Owner"],
+    ["department", "Department"], ["contact", "Contact Person"], ["developer", "Developer"],
+    ["loggedDate", "Logged Date"], ["targetDate", "Target Date"], ["priority", "Priority"],
+    ["status", "Status"], ["remark", "Remark"], ["remark2", "Remark 2"], ["duplicate", "IF Duplicate"],
+  ],
+};
+
+function loadXLSX() {
+  return new Promise((resolve, reject) => {
+    if (window.XLSX) return resolve(window.XLSX);
+    const sc = document.createElement("script");
+    sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    sc.onload = () => resolve(window.XLSX);
+    sc.onerror = () => reject(new Error("Excel 组件加载失败"));
+    document.head.appendChild(sc);
+  });
+}
+
+function reqStatusKey(kind, label) {
+  const arr = kind === "gaps" ? CONFIG.gapStatuses : CONFIG.actionStatuses;
+  const l = String(label || "").trim();
+  if (!l) return arr[0].key;
+  const hit = arr.find(o => o.label.toLowerCase() === l.toLowerCase() || o.key.toLowerCase() === l.toLowerCase());
+  return hit ? hit.key : l;   // 未识别的状态原样保留，避免丢真实数据
+}
+function reqStatusLabel(kind, key) {
+  const s = kind === "gaps" ? gapStatusOf(key) : actionStatusOf(key);
+  return s.label;
+}
+
+function excelDateStr(v) {
+  if (v instanceof Date) return `${v.getFullYear()}/${v.getMonth() + 1}/${v.getDate()}`;
+  if (typeof v === "number" && v > 20000 && v < 80000) {
+    const d = new Date(Math.round((v - 25569) * 86400 * 1000));
+    return `${d.getUTCFullYear()}/${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+  }
+  return String(v ?? "").trim();
+}
+
+/** 按固定列序读取一个 sheet → 记录数组 */
+function sheetToRecords(ws, XLSX, cols) {
+  const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+  if (!aoa.length) return [];
+  const name = c => c[0];
+  const out = [];
+  for (let r = 1; r < aoa.length; r++) {
+    const row = aoa[r] || [];
+    if (!row.some(v => String(v ?? "").trim())) continue;
+    const rec = {};
+    cols.forEach(([field], i) => {
+      let v = row[i];
+      v = /Date/i.test(field) ? excelDateStr(v) : String(v ?? "").trim();
+      rec[field] = v;
+    });
+    if (!rec[cols[0][0]] && !rec[cols[1][0]]) continue;
+    out.push(rec);
+  }
+  return out;
+}
+
+async function importReqExcel() {
+  const XLSX = await loadXLSX().catch(() => null);
+  if (!XLSX) { showToast("Excel 组件加载失败，请检查网络后重试"); return; }
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = ".xlsx,.xls,.csv";
+  inp.onchange = () => {
+    const f = inp.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: "array", cellDates: true });
+        const pick = re => wb.SheetNames.find(n => re.test(n));
+        const gapName = pick(/gap\s*requirement/i);
+        const actName = pick(/gap\s*action/i) || pick(/action\s*item/i);
+        let added = 0, updated = 0;
+
+        if (gapName) {
+          const recs = sheetToRecords(wb.Sheets[gapName], XLSX, REQ_XLSX_COLS.gaps);
+          recs.forEach(rec => {
+            if (!rec.gapId && !rec.reqNo) return;
+            rec.status = reqStatusKey("gaps", rec.status);
+            const exist = REQ.gaps.find(x =>
+              (rec.gapId && String(x.gapId || "").toLowerCase() === rec.gapId.toLowerCase()) ||
+              (!rec.gapId && rec.reqNo && String(x.reqNo || "").toLowerCase() === rec.reqNo.toLowerCase()));
+            if (exist) { Object.assign(exist, rec, { updatedAt: nowISO() }); updated++; }
+            else {
+              REQ.gaps.unshift({
+                id: "gaps-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                createdAt: nowISO(), updatedAt: nowISO(), ...rec,
+              });
+              added++;
+            }
+          });
+          saveReq("gaps");
+        }
+
+        if (actName) {
+          const recs = sheetToRecords(wb.Sheets[actName], XLSX, REQ_XLSX_COLS.actions);
+          recs.forEach(rec => {
+            if (!rec.actionId && !rec.content) return;
+            rec.status = reqStatusKey("actions", rec.status);
+            const exist = REQ.actions.find(x =>
+              String(x.actionId || "") === String(rec.actionId || "") &&
+              String(x.module || "") === String(rec.module || ""));
+            if (exist) { Object.assign(exist, rec, { updatedAt: nowISO() }); updated++; }
+            else {
+              REQ.actions.unshift({
+                id: "actions-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                createdAt: nowISO(), updatedAt: nowISO(), ...rec,
+              });
+              added++;
+            }
+          });
+          saveReq("actions");
+        }
+
+        if (!gapName && !actName) { showToast("未找到 Gap Requirement List / Gap Action item 工作表"); return; }
+        render();
+        showToast(`导入完成：新增 ${added} 条，更新 ${updated} 条`);
+      } catch (err) { showToast("解析失败：" + err.message); }
+    };
+    reader.readAsArrayBuffer(f);
+  };
+  inp.click();
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportReqExcel(kind, templateOnly) {
+  const XLSX = await loadXLSX().catch(() => null);
+  const cols = REQ_XLSX_COLS[kind];
+  const headers = cols.map(c => c[1]);
+  const src = templateOnly ? [] : REQ[kind];
+  const rows = src.map(x => {
+    const o = {};
+    cols.forEach(([field, label]) => {
+      let v = x[field] ?? "";
+      if (field === "status") v = reqStatusLabel(kind, x.status);
+      o[label] = v;
+    });
+    return o;
+  });
+  const base = kind === "gaps" ? "Gap Requirement List" : "Gap Action item";
+  const name = templateOnly ? `${base}_模板` : `${base}_${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
+  if (XLSX) {
+    const ws = templateOnly
+      ? XLSX.utils.aoa_to_sheet([headers])
+      : XLSX.utils.json_to_sheet(rows, { header: headers });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, kind === "gaps" ? "Gap Requirement List" : "Gap Action item");
+    XLSX.writeFile(wb, name + ".xlsx");
+  } else {
+    const body = templateOnly ? [] : rows;
+    const csv = [headers.join(",")].concat(
+      body.map(r => headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))
+    ).join("\n");
+    downloadBlob(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }), name + ".csv");
+  }
+  if (!templateOnly) showToast(`已导出 ${rows.length} 条`);
+}
+
+/* ---- 数据大盘（参考 Status Overview 的统计口径） ---- */
+function pieHTML(items) {
+  const total = items.reduce((s, i) => s + i.n, 0);
+  if (!total) return `<div class="dash-empty">暂无数据</div>`;
+  let acc = 0;
+  const stops = items.filter(i => i.n > 0).map(i => {
+    const from = acc / total * 100;
+    acc += i.n;
+    const to = acc / total * 100;
+    return `${i.color} ${from.toFixed(2)}% ${to.toFixed(2)}%`;
+  }).join(", ");
+  return `<div class="pie-wrap">
+    <div class="pie" style="background:conic-gradient(${stops})"></div>
+    <div class="pie-legend">${items.map(i =>
+      `<div><span class="dot" style="background:${i.color}"></span>${esc(i.label)}<b>${i.n}</b></div>`).join("")}
+    </div></div>`;
+}
+
+const actBucketOf = owner => {
+  const o = String(owner || "");
+  if (/hsg/i.test(o)) return "HSG";
+  if (/k\s*bank/i.test(o)) return "K Bank";
+  return "N/A";
+};
+
+function renderDashboard() {
+  const kpiHost = $("#dash-kpis");
+  if (!kpiHost) return;
+  const gaps = REQ.gaps, acts = REQ.actions;
+
+  const stage = { pendingAction: 0, pendingBA: 0, pendingSA: 0, solution: 0, nochange: 0, other: 0 };
+  gaps.forEach(g => { stage[gapStage(g)]++; });
+  const openActs = acts.filter(isOpenAction).length;
+
+  kpiHost.innerHTML = [
+    { label: "Gap 需求数",            value: gaps.length,          sub: "差异需求清单" },
+    { label: "Action Item 总数",      value: acts.length,          sub: "行动项" },
+    { label: "Action 未关闭",         value: openActs,             sub: "Open / Pending" },
+    { label: "Pending action item",   value: stage.pendingAction,  sub: "存在未关闭 Action 的 GAP" },
+    { label: "Solution provided",     value: stage.solution,       sub: "方案已确认" },
+  ].map(k => `<div class="dash-kpi">
+    <div class="k-label">${esc(k.label)}</div>
+    <div class="k-value">${esc(k.value)}</div>
+    <div class="k-sub">${esc(k.sub)}</div></div>`).join("");
+
+  // 模块并集，按 Gap 数降序
+  const modules = Array.from(new Set(
+    gaps.map(g => (g.module || "未填模块")).concat(acts.map(a => (a.module || "未填模块")))
+  ));
+  modules.sort((a, b) => gaps.filter(g => (g.module || "未填模块") === b).length -
+                        gaps.filter(g => (g.module || "未填模块") === a).length);
+
+  const ovRows = modules.map(m => {
+    const gs = gaps.filter(g => (g.module || "未填模块") === m);
+    const as = acts.filter(a => (a.module || "未填模块") === m);
+    const c = { pendingAction: 0, pendingBA: 0, pendingSA: 0, solution: 0, nochange: 0, other: 0 };
+    gs.forEach(g => { c[gapStage(g)]++; });
+    return { m, actionTotal: as.length, gapTotal: gs.length, ...c };
+  });
+  const ovTotal = ovRows.reduce((t, r) => ({
+    actionTotal: t.actionTotal + r.actionTotal, gapTotal: t.gapTotal + r.gapTotal,
+    pendingAction: t.pendingAction + r.pendingAction, pendingBA: t.pendingBA + r.pendingBA,
+    pendingSA: t.pendingSA + r.pendingSA, solution: t.solution + r.solution,
+    nochange: t.nochange + r.nochange, other: t.other + r.other,
+  }), { actionTotal: 0, gapTotal: 0, pendingAction: 0, pendingBA: 0, pendingSA: 0, solution: 0, nochange: 0, other: 0 });
+
+  const cellN = (n, bold) => `<td class="${n ? "" : "zero"}">${n}${bold ? "" : ""}</td>`;
+  $("#dash-gapoverview").innerHTML = ovRows.length ? `<table class="dash-table">
+    <thead><tr><th>Module</th><th>Action Items</th><th>Gap</th><th>Pending action item</th>
+      <th>Pending for BA confirm</th><th>Pending for SA provide solution</th><th>Solution provided</th></tr></thead>
+    <tbody>${ovRows.map(r => `<tr>
+      <td>${esc(r.m)}</td>${cellN(r.actionTotal)}${cellN(r.gapTotal)}${cellN(r.pendingAction)}
+      ${cellN(r.pendingBA)}${cellN(r.pendingSA)}${cellN(r.solution)}</tr>`).join("")}
+    <tr class="total"><td>总数</td>${cellN(ovTotal.actionTotal)}${cellN(ovTotal.gapTotal)}
+      ${cellN(ovTotal.pendingAction)}${cellN(ovTotal.pendingBA)}${cellN(ovTotal.pendingSA)}${cellN(ovTotal.solution)}</tr>
+    </tbody></table>` : `<div class="dash-empty">暂无数据</div>`;
+
+  // Action Item Breakdown（Owner × Status）
+  const bdRows = modules.map(m => {
+    const as = acts.filter(a => (a.module || "未填模块") === m);
+    const pick = (bucket, closed) => as.filter(a =>
+      actBucketOf(a.owner) === bucket && (/closed/i.test(String(a.status || "")) === closed)).length;
+    const hC = pick("HSG", true), hO = pick("HSG", false);
+    const kC = pick("K Bank", true), kO = pick("K Bank", false);
+    const nC = pick("N/A", true), nO = pick("N/A", false);
+    return { m, hC, hO, hT: hC + hO, kC, kO, kT: kC + kO, nC, nT: nC + nO, all: as.length };
+  });
+  const bdTotal = bdRows.reduce((t, r) => ({
+    hC: t.hC + r.hC, hO: t.hO + r.hO, hT: t.hT + r.hT,
+    kC: t.kC + r.kC, kO: t.kO + r.kO, kT: t.kT + r.kT,
+    nC: t.nC + r.nC, nT: t.nT + r.nT, all: t.all + r.all,
+  }), { hC: 0, hO: 0, hT: 0, kC: 0, kO: 0, kT: 0, nC: 0, nT: 0, all: 0 });
+
+  $("#dash-breakdown").innerHTML = bdRows.length ? `<table class="dash-table">
+    <thead><tr><th>Module</th><th>HSG Closed</th><th>HSG Open</th><th>HSG 合计</th>
+      <th>K Bank Closed</th><th>K Bank Open</th><th>K Bank 合计</th>
+      <th>N/A Closed</th><th>N/A 合计</th><th>Module 总计</th></tr></thead>
+    <tbody>${bdRows.map(r => `<tr><td>${esc(r.m)}</td>
+      ${cellN(r.hC)}${cellN(r.hO)}${cellN(r.hT)}${cellN(r.kC)}${cellN(r.kO)}${cellN(r.kT)}
+      ${cellN(r.nC)}${cellN(r.nT)}${cellN(r.all)}</tr>`).join("")}
+    <tr class="total"><td>总数</td>${cellN(bdTotal.hC)}${cellN(bdTotal.hO)}${cellN(bdTotal.hT)}
+      ${cellN(bdTotal.kC)}${cellN(bdTotal.kO)}${cellN(bdTotal.kT)}
+      ${cellN(bdTotal.nC)}${cellN(bdTotal.nT)}${cellN(bdTotal.all)}</tr></tbody></table>`
+    : `<div class="dash-empty">暂无数据</div>`;
+
+  // 两个饼图
+  $("#dash-status").innerHTML = pieHTML(GAP_STAGES.map(st => ({ label: st.label, color: st.color, n: stage[st.key] })));
+  $("#dash-actstatus").innerHTML = pieHTML(CONFIG.actionStatuses.map(st => ({
+    label: st.label, color: st.text, n: acts.filter(a => String(a.status || "").toLowerCase() === st.key.toLowerCase()).length,
+  })));
+}
+
+/* ---- 三大板块的事件绑定 ---- */
+function initReqUI() {
+  const bind = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+
+  // 差异需求
+  bind("#gap-new", () => openReqModal("gaps", null));
+  bind("#gap-import", () => importReqExcel());
+  bind("#gap-template", () => exportReqExcel("gaps", true));
+  bind("#gap-export", () => exportReqExcel("gaps", false));
+  const gs = $("#gap-filter-status");
+  if (gs) { gs.innerHTML = `<option value="">全部状态</option>` + CONFIG.gapStatuses.map(s => `<option value="${s.key}">${esc(s.label)}</option>`).join(""); gs.onchange = () => { _reqFilters.gaps.status = gs.value; renderGaps(); }; }
+  const gm = $("#gap-filter-module");
+  if (gm) gm.onchange = () => { _reqFilters.gaps.module = gm.value; renderGaps(); };
+  const gq = $("#gap-search");
+  if (gq) gq.oninput = () => { _reqFilters.gaps.q = gq.value; renderGaps(); };
+
+  // Action item
+  bind("#act-new", () => openReqModal("actions", null));
+  bind("#act-import", () => importReqExcel());
+  bind("#act-template", () => exportReqExcel("actions", true));
+  bind("#act-export", () => exportReqExcel("actions", false));
+  const as = $("#act-filter-status");
+  if (as) { as.innerHTML = `<option value="">全部状态</option>` + CONFIG.actionStatuses.map(s => `<option value="${s.key}">${esc(s.label)}</option>`).join(""); as.onchange = () => { _reqFilters.actions.status = as.value; renderActions(); }; }
+  const am = $("#act-filter-module");
+  if (am) am.onchange = () => { _reqFilters.actions.module = am.value; renderActions(); };
+  const aq = $("#act-search");
+  if (aq) aq.oninput = () => { _reqFilters.actions.q = aq.value; renderActions(); };
+
+  // 数据大盘
+  bind("#dash-print", () => window.print());
+}
+initReqUI();
 
 /* ---- wire controls ---- */
 function initFilters() {
