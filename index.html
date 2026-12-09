@@ -415,10 +415,6 @@
     <div class="tab" data-view="dashboard">数据大盘</div>
     <div class="tab" data-view="table">模块总览</div>
     <div class="tab" data-view="gantt">甘特图</div>
-    <div class="tab" data-view="board">看板视图</div>
-    <div class="tab" data-view="tasks">任务看板</div>
-    <div class="tab" data-view="minutes">会议纪要</div>
-    <div class="tab" data-view="summary">BA 汇总 / 导出</div>
   </div>
 
   <div class="stats" id="stats"></div>
@@ -431,9 +427,6 @@
       <input id="search" placeholder="搜索模块 / 里程碑…" />
     </div>
     <div class="spacer"></div>
-    <button class="btn ghost" id="btn-export-html">导出给 BA（HTML）</button>
-    <button class="btn ghost" id="btn-export-csv">导出 CSV</button>
-    <button class="btn ghost" id="btn-export-minutes">📥 导出纪要</button>
     <button class="btn ghost" id="btn-settings" title="管理批次/阶段字典（自定义增删改）">⚙️ 设置</button>
     <span id="status-indicator" style="font-size:12px;color:var(--text-soft);margin-right:8px;display:inline-flex;align-items:center;gap:4px">
       <span id="status-dot" style="width:7px;height:7px;border-radius:50%;background:#f59e0b"></span>
@@ -553,10 +546,7 @@
     </div>
     <div id="gantt-host"></div>
   </div>
-  <div class="board hidden" id="view-board"></div>
   <div class="hidden" id="view-tasks"></div>
-  <div id="view-minutes" class="hidden" style="max-width:100%"></div>
-  <div id="view-summary" class="hidden" style="max-width:100%"></div>
 </div>
 
 <!-- Firebase SDK (Realtime Database) -->
@@ -923,13 +913,7 @@ const store = {
         window.__refreshUI && window.__refreshUI();
       }
     });
-    // 任务看板 onValue
-    fb.tasksRef.on("value", (snap) => {
-      if (_fbLocalWrite) { _fbLocalWrite = false; return; }
-      const d = snap.val();
-      tasks = d && Array.isArray(d.tasks) ? d.tasks : [];
-      window.__refreshUI && window.__refreshUI();
-    });
+    // 旧任务看板已下线，不再监听 /kbank-tasks
   },
 
   // --- debounce 自动保存（Firebase + localStorage）---
@@ -1250,18 +1234,7 @@ let items = [];
   render();
   if (mergedAdded !== null && mergedAdded > 0) showToast(`已同步会议纪要增量更新：新增 ${mergedAdded} 条（数据版本 v${CONFIG.dataVersion}）`);
 
-  // ---- 首次任务同步（Firebase 就绪后自动从模块提取行动项）----
-  try {
-    // 等 Firebase 初始化完成
-    if (!_fb) await initFirebase();
-    // 如果 tasks 还没有数据，做一次同步
-    if (!tasks.length) {
-      await syncTasksFromModules();
-      _lastAutoSyncSourceCount = tasks.filter(t => !t.archived).length;
-    }
-  } catch (e) {
-    console.warn("[tasks] initial sync skipped:", e.message);
-  }
+  // ---- 旧任务看板已下线：不再自动从模块生成行动项 ----
 
   // ---- Firebase 实时更新处理 ----
   // 云端为准：整体替换，不做并集（否则云端删掉的纪要/编辑记录会被当前页面缓存复活）
@@ -1970,6 +1943,8 @@ function wireDnD() {
 
 function render() {
   try {
+  const VIEWS = ["gaps", "actions", "dashboard", "table", "gantt"];
+  if (!VIEWS.includes(currentView)) currentView = "gaps";
   const isReqView = currentView === "gaps" || currentView === "actions" || currentView === "dashboard";
   // 三大板块有自己的工具栏与统计口径，隐藏旧看板的全局统计与筛选条
   $("#stats").classList.toggle("hidden", isReqView);
@@ -1977,24 +1952,15 @@ function render() {
   renderStats();
   $("#view-table").classList.toggle("hidden", currentView !== "table");
   $("#view-gantt").classList.toggle("hidden", currentView !== "gantt");
-  $("#view-board").classList.toggle("hidden", currentView !== "board");
-  $("#view-tasks").classList.toggle("hidden", currentView !== "tasks");
-  $("#view-minutes").classList.toggle("hidden", currentView !== "minutes");
-  $("#view-summary").classList.toggle("hidden", currentView !== "summary");
   $("#view-gaps").classList.toggle("hidden", currentView !== "gaps");
   $("#view-actions").classList.toggle("hidden", currentView !== "actions");
   $("#view-dashboard").classList.toggle("hidden", currentView !== "dashboard");
-  // 任务看板视角下隐藏顶部「新建条目」按钮（该视角有专属的「新建任务」按钮）
-  $("#btn-new").style.display = (currentView === "tasks") ? "none" : "";
+  $("#btn-new").style.display = "";
   if (currentView === "table") renderTable();
   else if (currentView === "gantt") renderGantt();
-  else if (currentView === "board") renderBoard();
-  else if (currentView === "tasks") renderTasks();
-  else if (currentView === "minutes") renderMinutes();
   else if (currentView === "gaps") renderGaps();
   else if (currentView === "actions") renderActions();
-  else if (currentView === "dashboard") renderDashboard();
-  else renderSummary();
+  else renderDashboard();
   } catch(e) {
     const fullMsg = (e && e.stack) ? e.stack : String(e);
     try { localStorage.setItem("__board_err", fullMsg); } catch(_) {}
@@ -4104,9 +4070,6 @@ document.querySelectorAll(".tab").forEach(tab =>
 // 🔗 Firebase 模式下不再区分本地/公网——所有人读写同一个云端，编辑自动同步
 $("#btn-new").onclick = () => openModal(null);
 $("#btn-gantt-export").onclick = exportGanttJPG;
-$("#btn-export-html").onclick = exportSummaryHTML;
-$("#btn-export-csv").onclick = exportSummaryCSV;
-$("#btn-export-minutes").onclick = exportAllMinutes;
 $("#btn-settings").onclick = openSettings;
 
 // 🔄 手动同步（保留：Firebase 配置为空时 fallback 到 fetch data.json）
