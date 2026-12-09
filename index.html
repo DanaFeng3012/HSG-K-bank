@@ -379,10 +379,22 @@
   .dash-kpi .k-value { color: #101828; font-size: 27px; font-weight: 650; letter-spacing: -.025em;
     margin-top: 9px; line-height: 1; font-variant-numeric: tabular-nums; }
   .dash-kpi .k-sub { color: #8a94a6; font-size: 11.5px; margin-top: 7px; }
-  .dash-kpi .k-sub .k-own { font-weight: 700; font-size: 13px; }
-  .dash-kpi .k-sub .k-own.kb { color: #12b76a; }
-  .dash-kpi .k-sub .k-own.hsg { color: #2e6bff; }
-  .dash-kpi .k-sub .k-sep { color: #c9cfdb; margin: 0 6px; }
+  .k-own { font-weight: 700; }
+  .k-own.kb { color: #12b76a; }
+  .k-own.hsg { color: #2e6bff; }
+  .k-sep { color: #c9cfdb; margin: 0 6px; }
+
+  /* 列表页顶部统计卡 */
+  .list-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .list-stat { background: #fff; border: 1px solid #eceef2; border-radius: 11px; padding: 11px 15px; box-shadow: var(--shadow); }
+  .list-stat .ls-label { display: flex; align-items: center; gap: 7px; color: #8a94a6; font-size: 11.5px; }
+  .list-stat .ls-label::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: #4b63ff; flex-shrink: 0; }
+  .list-stat.green .ls-label::before { background: #12b76a; }
+  .list-stat.violet .ls-label::before { background: #6172f3; }
+  .list-stat.orange .ls-label::before { background: #f79009; }
+  .list-stat.red .ls-label::before { background: #f04438; }
+  .list-stat .ls-value { color: #101828; font-size: 22px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; margin-top: 5px; }
+  .list-stat .ls-sub { color: #98a2b3; font-size: 11px; margin-top: 4px; }
 
   .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
   .dash-card { background: #fff; border: 1px solid #e7eaf0; border-radius: 14px;
@@ -535,6 +547,7 @@
 
   <!-- ================= 差异需求清单 ================= -->
   <div id="view-gaps" class="hidden">
+    <div class="list-stats" id="gap-list-stats"></div>
     <div class="req-bar">
       <div class="search-box">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
@@ -574,6 +587,7 @@
 
   <!-- ================= Action item ================= -->
   <div id="view-actions" class="hidden">
+    <div class="list-stats" id="act-list-stats"></div>
     <div class="req-bar">
       <div class="search-box">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
@@ -2144,6 +2158,7 @@ function render() {
   else if (currentView === "gantt") renderGantt();
   else if (currentView === "gaps") renderGaps();
   else if (currentView === "actions") renderActions();
+  if (isReqView) renderListStats();
   else renderDashboard();
   } catch(e) {
     const fullMsg = (e && e.stack) ? e.stack : String(e);
@@ -3671,6 +3686,57 @@ function refreshReqModuleFilter(kind) {
 }
 
 const _gapExpanded = new Set();
+
+/* 列表页顶部统计卡：GAP 三状态分桶 + Action 关闭与责任方分布 */
+function renderListStats() {
+  const gaps = REQ.gaps, acts = REQ.actions;
+
+  const gapHost = $("#gap-list-stats");
+  if (gapHost) {
+    const c = { confirmed: 0, designing: 0, unconfirmed: 0 };
+    gaps.forEach(g => { c[gapConfirmBucket(g)]++; });
+    const pct = n => gaps.length ? Math.round(n / gaps.length * 100) : 0;
+    gapHost.innerHTML = [
+      { label: "GAP 总数", value: gaps.length, sub: "差异需求", cls: "" },
+      { label: "已确认", value: c.confirmed, sub: `占比 ${pct(c.confirmed)}%`, cls: "green" },
+      { label: "设计中", value: c.designing, sub: `占比 ${pct(c.designing)}%`, cls: "violet" },
+      { label: "未确认", value: c.unconfirmed, sub: `占比 ${pct(c.unconfirmed)}%`, cls: "orange" },
+    ].map(k => `<div class="list-stat ${k.cls}">
+      <div class="ls-label">${k.label}</div>
+      <div class="ls-value">${k.value}</div>
+      <div class="ls-sub">${k.sub}</div></div>`).join("");
+  }
+
+  const actHost = $("#act-list-stats");
+  if (actHost) {
+    const closed = acts.filter(a => !isOpenAction(a)).length;
+    const open = acts.length - closed;
+    const openBy = { HSG: 0, KBank: 0 };
+    acts.filter(isOpenAction).forEach(a => {
+      const b = actBucketOf(a.owner);
+      if (b !== "N/A") openBy[b]++;
+    });
+    const kb = acts.filter(a => actBucketOf(a.owner) === "KBank").length;
+    const hsg = acts.filter(a => actBucketOf(a.owner) === "HSG").length;
+    const other = acts.length - kb - hsg;
+    actHost.innerHTML = `<div class="list-stat">
+        <div class="ls-label">Action 总数</div>
+        <div class="ls-value">${acts.length}</div>
+        <div class="ls-sub">全部行动项</div></div>
+      <div class="list-stat green">
+        <div class="ls-label">Closed</div>
+        <div class="ls-value">${closed}</div>
+        <div class="ls-sub">占比 ${acts.length ? Math.round(closed / acts.length * 100) : 0}%</div></div>
+      <div class="list-stat red">
+        <div class="ls-label">Open</div>
+        <div class="ls-value">${open}</div>
+        <div class="ls-sub"><span class="k-own kb">KBank ${openBy.KBank}</span><span class="k-sep">·</span><span class="k-own hsg">HSG ${openBy.HSG}</span></div></div>
+      <div class="list-stat green">
+        <div class="ls-label">KBank 责任</div>
+        <div class="ls-value">${kb}</div>
+        <div class="ls-sub">HSG ${hsg} · 其他 ${other}</div></div>`;
+  }
+}
 
 function renderGaps() {
   const tbody = $("#gap-tbody");
