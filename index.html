@@ -4190,6 +4190,8 @@ function renderDashboard() {
       <td>${ovTotal.pendingSA}</td><td>${ovTotal.solution}</td></tr>
     </tbody></table>` : `<div class="dash-empty">暂无数据</div>`;
 
+  const cellN = n => `<td class="${n ? "" : "zero"}">${n}</td>`;
+
   // Action Item Breakdown（Owner × Status）
   const bdRows = modules.map(m => {
     const as = acts.filter(a => (a.module || "未填模块") === m);
