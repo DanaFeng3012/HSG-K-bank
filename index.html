@@ -379,6 +379,10 @@
   .dash-kpi .k-value { color: #101828; font-size: 27px; font-weight: 650; letter-spacing: -.025em;
     margin-top: 9px; line-height: 1; font-variant-numeric: tabular-nums; }
   .dash-kpi .k-sub { color: #8a94a6; font-size: 11.5px; margin-top: 7px; }
+  .dash-kpi .k-sub .k-own { font-weight: 700; font-size: 13px; }
+  .dash-kpi .k-sub .k-own.kb { color: #12b76a; }
+  .dash-kpi .k-sub .k-own.hsg { color: #2e6bff; }
+  .dash-kpi .k-sub .k-sep { color: #c9cfdb; margin: 0 6px; }
 
   .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
   .dash-card { background: #fff; border: 1px solid #e7eaf0; border-radius: 14px;
@@ -4160,18 +4164,19 @@ function renderDashboard() {
   const openActs = acts.filter(isOpenAction);
   const openBy = { HSG: 0, KBank: 0, "N/A": 0 };
   openActs.forEach(a => { openBy[actBucketOf(a.owner)]++; });
-  const openSub = `KBank ${openBy.KBank} · HSG ${openBy.HSG}` + (openBy["N/A"] ? ` · N/A ${openBy["N/A"]}` : "");
+  const openSub = `<span class="k-own kb">KBank ${openBy.KBank}</span><span class="k-sep">·</span><span class="k-own hsg">HSG ${openBy.HSG}</span>` +
+    (openBy["N/A"] ? `<span class="k-sep">·</span><span class="k-own">N/A ${openBy["N/A"]}</span>` : "");
 
   kpiHost.innerHTML = [
     { label: "Gap 需求数",            value: gaps.length,          sub: "差异需求总数" },
     { label: "Action Item 总数",      value: acts.length,          sub: "行动项总数" },
-    { label: "Action 未关闭",         value: openActs.length,      sub: openSub },
+    { label: "Action 未关闭",         value: openActs.length,      subHTML: openSub },
     { label: "Pending action item",   value: stage.pendingAction,  sub: "含未关闭 Action" },
     { label: "Solution provided",     value: stage.solution,       sub: "方案已确认" },
   ].map(k => `<div class="dash-kpi">
     <div class="k-label">${esc(k.label)}</div>
     <div class="k-value">${esc(k.value)}</div>
-    <div class="k-sub">${esc(k.sub)}</div></div>`).join("");
+    <div class="k-sub">${k.subHTML || esc(k.sub)}</div></div>`).join("");
 
   // 模块并集，按 Gap 数降序
   const modules = Array.from(new Set(
