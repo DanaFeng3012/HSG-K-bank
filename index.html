@@ -403,6 +403,7 @@
   .mod-card .mc-row .dot { width: 6px; height: 6px; border-radius: 2px; flex-shrink: 0; }
   .mod-card .mc-row .n { margin-left: auto; color: #101828; font-weight: 600; font-variant-numeric: tabular-nums; }
   .mod-card .mc-row .p { width: 34px; text-align: right; color: #98a2b3; font-variant-numeric: tabular-nums; }
+  #dash-actowner .mod-cards { grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); }
   .dash-card.span12 { grid-column: span 12; }
   .dash-card.span8 { grid-column: span 8; }
   .dash-card.span7 { grid-column: span 7; }
@@ -457,8 +458,11 @@
     text-transform: uppercase; white-space: normal; line-height: 1.35; vertical-align: bottom;
     border-bottom: 1px solid #eaecf0; background: #fff; }
   .dash-table tbody td { color: #475467; font-variant-numeric: tabular-nums; }
+  .dash-table tbody td.heat1 { background: #f6f8ff; }
+  .dash-table tbody td.heat2 { background: #e9efff; }
+  .dash-table tbody td.heat3 { background: #d9e3ff; }
   .dash-table tbody td:first-child { color: #101828; font-weight: 500; }
-  .dash-table tbody tr:hover td { background: #f9fafb; }
+  .dash-table tbody tr:hover td:not([class*="heat"]) { background: #f9fafb; }
   .dash-table tr.total td { background: #fcfcfd; color: #101828; font-weight: 650; border-top: 1px solid #eaecf0; }
   .dash-table td.zero { color: #d0d5dd; }
 
@@ -613,12 +617,17 @@
       </div>
 
       <div class="dash-card span7">
-        <h3>各模块 GAP 状态构成 <span class="dash-note">已确认 / 设计中 / 未确认</span></h3>
-        <div id="dash-gapbars"></div>
+        <h3>GAP 阶段分布 · 按模块 <span class="dash-note">每条为 100% 构成</span></h3>
+        <div id="dash-gapstagebars"></div>
       </div>
       <div class="dash-card span5">
         <h3>Action Owner × 状态</h3>
         <div id="dash-actowner"></div>
+      </div>
+
+      <div class="dash-card span12">
+        <h3>各模块 GAP 状态构成 <span class="dash-note">已确认 / 设计中 / 未确认</span></h3>
+        <div id="dash-gapbars"></div>
       </div>
 
       <div class="dash-card span12">
@@ -4159,15 +4168,26 @@ function renderDashboard() {
     nochange: t.nochange + r.nochange, other: t.other + r.other,
   }), { actionTotal: 0, gapTotal: 0, pendingAction: 0, pendingBA: 0, pendingSA: 0, solution: 0, nochange: 0, other: 0 });
 
-  const cellN = (n, bold) => `<td class="${n ? "" : "zero"}">${n}${bold ? "" : ""}</td>`;
+  // 按列最大值着色，让数值分布一眼可读
+  const colMax = key => Math.max(1, ...ovRows.map(r => r[key]));
+  const hMax = {
+    actionTotal: colMax("actionTotal"), gapTotal: colMax("gapTotal"),
+    pendingAction: colMax("pendingAction"), pendingBA: colMax("pendingBA"),
+    pendingSA: colMax("pendingSA"), solution: colMax("solution"),
+  };
+  const heatCls = (v, max) => !v ? "zero" : (v / max >= .66 ? "heat3" : v / max >= .33 ? "heat2" : "heat1");
+  const cellH = (v, max) => `<td class="${heatCls(v, max)}">${v}</td>`;
+
   $("#dash-gapoverview").innerHTML = ovRows.length ? `<table class="dash-table">
     <thead><tr><th>Module</th><th>Action Items</th><th>Gap</th><th title="Pending action item">Pending Action</th>
       <th title="Pending for BA confirm">Pending BA</th><th title="Pending for SA provide solution">Pending SA</th><th title="Solution provided">Solution</th></tr></thead>
     <tbody>${ovRows.map(r => `<tr>
-      <td>${esc(r.m)}</td>${cellN(r.actionTotal)}${cellN(r.gapTotal)}${cellN(r.pendingAction)}
-      ${cellN(r.pendingBA)}${cellN(r.pendingSA)}${cellN(r.solution)}</tr>`).join("")}
-    <tr class="total"><td>总数</td>${cellN(ovTotal.actionTotal)}${cellN(ovTotal.gapTotal)}
-      ${cellN(ovTotal.pendingAction)}${cellN(ovTotal.pendingBA)}${cellN(ovTotal.pendingSA)}${cellN(ovTotal.solution)}</tr>
+      <td>${esc(r.m)}</td>${cellH(r.actionTotal, hMax.actionTotal)}${cellH(r.gapTotal, hMax.gapTotal)}
+      ${cellH(r.pendingAction, hMax.pendingAction)}${cellH(r.pendingBA, hMax.pendingBA)}
+      ${cellH(r.pendingSA, hMax.pendingSA)}${cellH(r.solution, hMax.solution)}</tr>`).join("")}
+    <tr class="total"><td>总数</td><td>${ovTotal.actionTotal}</td><td>${ovTotal.gapTotal}</td>
+      <td>${ovTotal.pendingAction}</td><td>${ovTotal.pendingBA}</td>
+      <td>${ovTotal.pendingSA}</td><td>${ovTotal.solution}</td></tr>
     </tbody></table>` : `<div class="dash-empty">暂无数据</div>`;
 
   // Action Item Breakdown（Owner × Status）
@@ -4201,7 +4221,18 @@ function renderDashboard() {
   // GAP 阶段分布饼图
   $("#dash-status").innerHTML = pieHTML(GAP_STAGES.map(st => ({ label: st.label, color: st.color, n: stage[st.key] })));
 
-  // 各模块 GAP 状态构成（表格：数字 + 各自百分比，比堆叠条易读）
+  // GAP 阶段分布 · 按模块（每条 100% 构成）
+  const stageRows = ovRows.filter(r => r.gapTotal > 0);
+  $("#dash-gapstagebars").innerHTML = stageRows.length ? `
+    ${stageRows.map(r => `<div class="stack-row">
+      <span class="s-label" title="${esc(r.m)}">${esc(r.m)}</span>
+      <div class="s-wrap"><div class="s-bar" style="width:100%">${GAP_STAGES.map(st => r[st.key]
+        ? `<i style="width:${r[st.key] / r.gapTotal * 100}%;background:${st.color}" title="${st.label} ${r[st.key]}"></i>` : "").join("")}</div></div>
+      <span class="s-val"><b>${r.gapTotal}</b></span></div>`).join("")}
+    <div class="stack-legend">${GAP_STAGES.map(st => `<span><i style="background:${st.color}"></i>${st.label}</span>`).join("")}</div>`
+    : `<div class="dash-empty">暂无数据</div>`;
+
+  // 各模块 GAP 状态构成（每个模块一张卡片）
   const GAP_BUCKETS = [
     { key: "confirmed",   label: "已确认", color: "#12b76a" },
     { key: "designing",   label: "设计中", color: "#6172f3" },
@@ -4213,42 +4244,43 @@ function renderDashboard() {
     gs.forEach(g => { c[gapConfirmBucket(g)]++; });
     return { m, ...c, total: gs.length };
   }).filter(r => r.total > 0);
-
   const pctOf = (n, t) => t ? Math.round(n / t * 100) : 0;
-  const numCell = (n, t) => `<td><b>${n}</b><span class="pct">${pctOf(n, t)}%</span></td>`;
   const gTot = gapRows.reduce((a, r) => ({
     total: a.total + r.total, confirmed: a.confirmed + r.confirmed,
     designing: a.designing + r.designing, unconfirmed: a.unconfirmed + r.unconfirmed,
   }), { total: 0, confirmed: 0, designing: 0, unconfirmed: 0 });
 
-  $("#dash-gapbars").innerHTML = gapRows.length ? `<div class="dash-scroll"><table class="dash-table">
-    <thead><tr><th>Module</th><th>Gap</th>
-      ${GAP_BUCKETS.map(b => `<th><i class="dot" style="background:${b.color}"></i>${b.label}</th>`).join("")}
-    </tr></thead>
-    <tbody>${gapRows.map(r => `<tr><td>${esc(r.m)}</td><td><b>${r.total}</b></td>
-      ${GAP_BUCKETS.map(b => numCell(r[b.key], r.total)).join("")}</tr>`).join("")}
-      <tr class="total"><td>总数</td><td>${gTot.total}</td>
-      ${GAP_BUCKETS.map(b => numCell(gTot[b.key], gTot.total)).join("")}</tr>
-    </tbody></table></div>` : `<div class="dash-empty">暂无数据</div>`;
+  const gapCard = (r, isTotal) => `<div class="mod-card${isTotal ? " total" : ""}">
+    <div class="mc-name" title="${esc(isTotal ? "全部模块" : r.m)}">${esc(isTotal ? "全部模块" : r.m)}</div>
+    <div class="mc-total">${r.total}<em>Gap</em></div>
+    <div class="mc-track"><i style="width:${pctOf(r.confirmed, r.total)}%"></i></div>
+    <div class="mc-row"><span class="dot" style="background:#12b76a"></span>已确认<span class="n">${r.confirmed}</span><span class="p">${pctOf(r.confirmed, r.total)}%</span></div>
+    <div class="mc-row"><span class="dot" style="background:#6172f3"></span>设计中<span class="n">${r.designing}</span><span class="p">${pctOf(r.designing, r.total)}%</span></div>
+    <div class="mc-row"><span class="dot" style="background:#f79009"></span>未确认<span class="n">${r.unconfirmed}</span><span class="p">${pctOf(r.unconfirmed, r.total)}%</span></div>
+  </div>`;
 
-  // Action Owner × 状态（表格）
+  $("#dash-gapbars").innerHTML = gapRows.length
+    ? `<div class="mod-cards">${gapRows.map(r => gapCard(r, false)).join("")}${gapCard({ ...gTot, m: "全部模块" }, true)}</div>`
+    : `<div class="dash-empty">暂无数据</div>`;
+  // Action Owner × 状态（每个 Owner 一张卡片）
   const OWNER_GROUPS = ["HSG", "KBank", "N/A"];
   const ownerRows = OWNER_GROUPS.map(g => {
     const as = acts.filter(a => actBucketOf(a.owner) === g);
     const closed = as.filter(a => /closed/i.test(String(a.status || ""))).length;
     return { g, closed, open: as.length - closed, total: as.length };
   });
-  const ownerTotal = ownerRows.reduce((s, r) => s + r.total, 0);
-  const ownerClosed = ownerRows.reduce((s, r) => s + r.closed, 0);
 
-  $("#dash-actowner").innerHTML = ownerTotal ? `<table class="dash-table">
-    <thead><tr><th>Owner</th><th>总数</th><th>Closed</th><th>Open</th></tr></thead>
-    <tbody>${ownerRows.map(r => `<tr><td>${esc(r.g)}</td><td><b>${r.total}</b></td>
-      ${numCell(r.closed, r.total)}${numCell(r.open, r.total)}</tr>`).join("")}
-      <tr class="total"><td>总数</td><td>${ownerTotal}</td>
-      ${numCell(ownerClosed, ownerTotal)}${numCell(ownerTotal - ownerClosed, ownerTotal)}</tr>
-    </tbody></table>` : `<div class="dash-empty">暂无数据</div>`;
+  const ownCard = r => `<div class="mod-card">
+    <div class="mc-name">${esc(r.g)}</div>
+    <div class="mc-total">${r.total}<em>Action</em></div>
+    <div class="mc-track"><i style="width:${pctOf(r.closed, r.total)}%"></i></div>
+    <div class="mc-row"><span class="dot" style="background:#12b76a"></span>Closed<span class="n">${r.closed}</span><span class="p">${pctOf(r.closed, r.total)}%</span></div>
+    <div class="mc-row"><span class="dot" style="background:#f04438"></span>Open<span class="n">${r.open}</span><span class="p">${pctOf(r.open, r.total)}%</span></div>
+  </div>`;
 
+  $("#dash-actowner").innerHTML = ownerRows.some(r => r.total)
+    ? `<div class="mod-cards own">${ownerRows.map(ownCard).join("")}</div>`
+    : `<div class="dash-empty">暂无数据</div>`;
   // 各模块 Action 关闭进度（每个模块一张卡片）
   const actRows = modules.map(m => {
     const as = acts.filter(a => (a.module || "未填模块") === m);
