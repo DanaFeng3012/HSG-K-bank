@@ -475,7 +475,10 @@
   .dash-table tbody td.heat2 { background: #e9efff; }
   .dash-table tbody td.heat3 { background: #d9e3ff; }
   .dash-table tbody td:first-child { color: #101828; font-weight: 500; }
-  .dash-table tbody tr:hover td:not([class*="heat"]) { background: #f9fafb; }
+  .dash-table tbody tr:hover td:not([class]) { background: #f9fafb; }
+  .stage-table th, .stage-table td { text-align: right; }
+  .stage-table th:first-child, .stage-table td:first-child { text-align: left; }
+  .stage-table td b { font-variant-numeric: tabular-nums; }
   .dash-table tr.total td { background: #fcfcfd; color: #101828; font-weight: 650; border-top: 1px solid #eaecf0; }
   .dash-table td.zero { color: #d0d5dd; }
 
@@ -638,7 +641,7 @@
       </div>
 
       <div class="dash-card span7">
-        <h3>GAP 阶段分布 · 按模块 <span class="dash-note">每条为 100% 构成</span></h3>
+        <h3>GAP 阶段分布 · 按模块 <span class="dash-note">数量 + 占比，底色越深占比越高</span></h3>
         <div id="dash-gapstagebars"></div>
       </div>
       <div class="dash-card span5">
@@ -4262,15 +4265,22 @@ function renderDashboard() {
   // GAP 阶段分布饼图
   $("#dash-status").innerHTML = pieHTML(GAP_STAGES.map(st => ({ label: st.label, color: st.color, n: stage[st.key] })));
 
-  // GAP 阶段分布 · 按模块（每条 100% 构成）
+  // GAP 阶段分布 · 按模块（表格：数字 + 占比，底色深浅表示占比大小）
   const stageRows = ovRows.filter(r => r.gapTotal > 0);
-  $("#dash-gapstagebars").innerHTML = stageRows.length ? `
-    ${stageRows.map(r => `<div class="stack-row">
-      <span class="s-label" title="${esc(r.m)}">${esc(r.m)}</span>
-      <div class="s-wrap"><div class="s-bar" style="width:100%">${GAP_STAGES.map(st => r[st.key]
-        ? `<i style="width:${r[st.key] / r.gapTotal * 100}%;background:${st.color}" title="${st.label} ${r[st.key]}"></i>` : "").join("")}</div></div>
-      <span class="s-val"><b>${r.gapTotal}</b></span></div>`).join("")}
-    <div class="stack-legend">${GAP_STAGES.map(st => `<span><i style="background:${st.color}"></i>${st.label}</span>`).join("")}</div>`
+  const stageCell = (st, row, tot) => {
+    const v = row[st.key] || 0;
+    if (!v) return `<td class="zero">—</td>`;
+    const p = Math.round(v / tot * 100);
+    return `<td style="background:${st.color}${p >= 25 ? "2e" : p >= 10 ? "1c" : "10"}"><b>${v}</b><span class="pct">${p}%</span></td>`;
+  };
+  $("#dash-gapstagebars").innerHTML = stageRows.length ? `<div class="dash-scroll"><table class="dash-table stage-table">
+    <thead><tr><th>Module</th><th>Gap</th>
+      ${GAP_STAGES.map(st => `<th><i class="dot" style="background:${st.color}"></i>${st.label}</th>`).join("")}</tr></thead>
+    <tbody>${stageRows.map(r => `<tr><td>${esc(r.m)}</td><td><b>${r.gapTotal}</b></td>
+      ${GAP_STAGES.map(st => stageCell(st, r, r.gapTotal)).join("")}</tr>`).join("")}
+      <tr class="total"><td>总数</td><td>${ovTotal.gapTotal}</td>
+      ${GAP_STAGES.map(st => stageCell(st, ovTotal, ovTotal.gapTotal)).join("")}</tr>
+    </tbody></table></div>`
     : `<div class="dash-empty">暂无数据</div>`;
 
   // 各模块 GAP 状态构成（每个模块一张卡片）
