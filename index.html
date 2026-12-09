@@ -397,6 +397,9 @@
   .mod-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
   .mod-card { border: 1px solid #eef0f4; border-radius: 10px; padding: 11px 12px 12px; background: #fcfdff; }
   .mod-card.total { background: #f6f8fb; border-color: #e2e7ef; }
+  .mod-card.clickable { cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+  .mod-card.clickable:hover { border-color: #b9c6ff; box-shadow: 0 3px 12px rgba(75, 99, 255, .12); transform: translateY(-1px); }
+  .mod-card.clickable:active { transform: translateY(0); }
   .mod-card .mc-name { color: #667085; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mod-card .mc-total { color: #101828; font-size: 21px; font-weight: 650; letter-spacing: -.02em; margin-top: 6px;
     line-height: 1; font-variant-numeric: tabular-nums; }
@@ -4275,7 +4278,7 @@ function renderDashboard() {
     designing: a.designing + r.designing, unconfirmed: a.unconfirmed + r.unconfirmed,
   }), { total: 0, confirmed: 0, designing: 0, unconfirmed: 0 });
 
-  const gapCard = (r, isTotal) => `<div class="mod-card${isTotal ? " total" : ""}">
+  const gapCard = (r, isTotal) => `<div class="mod-card clickable${isTotal ? " total" : ""}" data-mod="${esc(isTotal ? "__all__" : r.m)}" title="点击查看该模块的 GAP 清单">`
     <div class="mc-name" title="${esc(isTotal ? "全部模块" : r.m)}">${esc(isTotal ? "全部模块" : r.m)}</div>
     <div class="mc-total">${r.total}<em>Gap</em></div>
     <div class="mc-track"><i style="width:${pctOf(r.confirmed, r.total)}%"></i></div>
@@ -4346,6 +4349,22 @@ function initReqUI() {
   if (gqId) gqId.oninput = () => { _reqFilters.gaps.gapId = gqId.value; renderGaps(); };
   const gqReq = $("#gap-q-req");
   if (gqReq) gqReq.oninput = () => { _reqFilters.gaps.reqNo = gqReq.value; renderGaps(); };
+
+  // 大盘「各模块 GAP 状态构成」卡片 → 跳转 GAP 清单并按该模块筛选
+  const gapCardsHost = $("#dash-gapbars");
+  if (gapCardsHost) gapCardsHost.onclick = e => {
+    const card = e.target.closest(".mod-card[data-mod]");
+    if (!card) return;
+    const mod = card.dataset.mod;
+    Object.assign(_reqFilters.gaps, { gapId: "", reqNo: "", status: "", module: mod === "__all__" ? "" : mod });
+    const q1 = $("#gap-q-id"), q2 = $("#gap-q-req"), st = $("#gap-filter-status");
+    if (q1) q1.value = "";
+    if (q2) q2.value = "";
+    if (st) st.value = "";
+    const tab = document.querySelector('.tab[data-view="gaps"]');
+    if (tab) tab.click();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Action item
   bind("#act-new", () => openReqModal("actions", null));
