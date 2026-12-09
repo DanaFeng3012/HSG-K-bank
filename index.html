@@ -443,6 +443,8 @@
   .stack-legend i { width: 7px; height: 7px; border-radius: 2px; }
 
   .pie-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .pie-stack { align-self: start; }
+  .pie-stack .pie-block + .pie-block { margin-top: 18px; padding-top: 16px; border-top: 1px dashed #e9ecf2; }
   .pie { width: 132px; height: 132px; border-radius: 50%; flex-shrink: 0; position: relative;
     box-shadow: inset 0 0 0 1px rgba(16, 24, 40, .05); }
   .pie::after { content: ""; position: absolute; inset: 33%; background: #fff; border-radius: 50%; }
@@ -620,13 +622,19 @@
     </div>
     <div class="dash-kpis" id="dash-kpis"></div>
     <div class="dash-grid">
+      <div class="dash-card span4 pie-stack">
+        <div class="pie-block">
+          <h3>GAP 阶段分布</h3>
+          <div id="dash-status"></div>
+        </div>
+        <div class="pie-block">
+          <h3>各模块 GAP 占比</h3>
+          <div id="dash-modpie"></div>
+        </div>
+      </div>
       <div class="dash-card span8">
         <h3>GAP Status Overview <span class="dash-note">按模块 · 参考原表统计口径</span></h3>
         <div class="dash-scroll" id="dash-gapoverview"></div>
-      </div>
-      <div class="dash-card span4">
-        <h3>GAP 阶段分布</h3>
-        <div id="dash-status"></div>
       </div>
 
       <div class="dash-card span7">
@@ -4294,6 +4302,14 @@ function renderDashboard() {
 
   $("#dash-gapbars").innerHTML = gapRows.length
     ? `<div class="mod-cards">${gapRows.map(r => gapCard(r, false)).join("")}${gapCard({ ...gTot, m: "全部模块" }, true)}</div>`
+    : `<div class="dash-empty">暂无数据</div>`;
+
+  // 各模块 GAP 占比饼图
+  const MOD_PIE_COLORS = ["#4b63ff", "#12b76a", "#f79009", "#8b5cf6", "#0ba5ec",
+    "#f04438", "#eaaa08", "#14b8a6", "#6172f3", "#98a2b3"];
+  $("#dash-modpie").innerHTML = gapRows.length
+    ? pieHTML(gapRows.slice().sort((a, b) => b.total - a.total)
+        .map((r, i) => ({ label: r.m, color: MOD_PIE_COLORS[i % MOD_PIE_COLORS.length], n: r.total })))
     : `<div class="dash-empty">暂无数据</div>`;
   // Action Owner × 状态（每个 Owner 一张卡片）
   const OWNER_GROUPS = ["HSG", "KBank", "N/A"];
