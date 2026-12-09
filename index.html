@@ -364,8 +364,8 @@
   .dash-head p { color: #98a2b3; font-size: 12px; margin-top: 4px; }
 
   .dash-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .dash-kpi { background: #fff; border: 1px solid #eef0f4; border-radius: 12px;
-    padding: 15px 16px 13px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+  .dash-kpi { background: #fff; border: 1px solid #e7eaf0; border-radius: 12px;
+    padding: 15px 16px 13px; box-shadow: 0 2px 6px rgba(16, 24, 40, .05); }
   .dash-kpi .k-label { display: flex; align-items: center; gap: 7px; color: #98a2b3; font-size: 11.5px; }
   .dash-kpi .k-label::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: #6172f3; flex-shrink: 0; }
   .dash-kpi:nth-child(2) .k-label::before { background: #f79009; }
@@ -377,8 +377,8 @@
   .dash-kpi .k-sub { color: #8a94a6; font-size: 11.5px; margin-top: 7px; }
 
   .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
-  .dash-card { background: #fff; border: 1px solid #eef0f4; border-radius: 14px;
-    box-shadow: 0 1px 3px rgba(16, 24, 40, .06); padding: 17px 19px 15px; min-width: 0; overflow: hidden;
+  .dash-card { background: #fff; border: 1px solid #e7eaf0; border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(16, 24, 40, .05); padding: 17px 19px 15px; min-width: 0; overflow: hidden;
     display: flex; flex-direction: column; }
   .dash-card > [id^="dash-"] { flex: 1; min-width: 0; }
   #dash-actowner, #dash-gapbars, #dash-actbars { display: flex; flex-direction: column; }
@@ -388,7 +388,7 @@
   .dash-card.span7 { grid-column: span 7; }
   .dash-card.span5 { grid-column: span 5; }
   .dash-card.span4 { grid-column: span 4; }
-  .dash-card h3 { font-size: 12.5px; font-weight: 650; color: #101828; margin-bottom: 14px;
+  .dash-card h3 { font-size: 13.5px; font-weight: 650; color: #101828; margin-bottom: 14px;
     display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px; letter-spacing: -.005em; }
   .dash-card h3 .dash-note { color: #98a2b3; font-weight: 400; font-size: 11px; }
   .dash-scroll { overflow-x: auto; overflow-y: hidden; margin: 0 -4px; padding: 0 4px; }
@@ -425,7 +425,12 @@
   .dash-card > div[id^="dash-"]:empty::after { content: "加载中…"; font-size: 11.5px; color: #c4cad6; }
   .dash-empty { padding: 34px 10px; text-align: center; color: #98a2b3; font-size: 12px; }
 
-  .dash-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 11.5px; }
+  .dash-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  #dash-gapoverview .dash-table { table-layout: fixed; }
+  #dash-gapoverview .dash-table th:first-child, #dash-gapoverview .dash-table td:first-child { width: 25%; }
+  #dash-gapoverview .dash-table th:first-child, #dash-gapoverview .dash-table td:first-child {
+    overflow: hidden; text-overflow: ellipsis; }
+  #dash-breakdown .dash-table { min-width: 680px; }
   .dash-table th, .dash-table td { padding: 8px 10px; border-bottom: 1px solid #f2f4f7; text-align: right; white-space: nowrap; }
   .dash-table th:first-child, .dash-table td:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
   .dash-table thead th { color: #98a2b3; font-size: 10.5px; font-weight: 600; letter-spacing: .04em;
@@ -459,7 +464,7 @@
     <div class="logo">K</div>
     <div>
       <h1>KBank · 需求分析 Workshop 追踪看板</h1>
-      <p>差异需求清单 · Action item 追踪 · 数据大盘 ｜ 支持 Excel 增量导入导出 ｜ 数据实时同步（Firebase）｜ Action item 与 GAP 双向可追溯</p>
+      <p>差异需求 · Action Item · 数据大盘 ｜ Excel 导入导出 ｜ Firebase 实时同步</p>
     </div>
   </div>
 
@@ -3540,10 +3545,10 @@ function gapStage(g) {
 }
 
 const GAP_STAGES = [
-  { key: "pendingAction", label: "Pending action item",        color: "#f79009" },
-  { key: "pendingBA",     label: "Pending for BA confirm",     color: "#dc6803" },
-  { key: "pendingSA",     label: "Pending for SA provide solution", color: "#6172f3" },
-  { key: "solution",      label: "Solution provided",          color: "#12b76a" },
+  { key: "pendingAction", label: "Pending Action",             color: "#f79009" },
+  { key: "pendingBA",     label: "Pending BA",                 color: "#dc6803" },
+  { key: "pendingSA",     label: "Pending SA",                 color: "#6172f3" },
+  { key: "solution",      label: "Solution",                   color: "#12b76a" },
   { key: "nochange",      label: "无需改造",                    color: "#98a2b3" },
   { key: "other",         label: "其他",                        color: "#d0d5dd" },
 ];
@@ -4080,10 +4085,10 @@ function renderDashboard() {
   const openActs = acts.filter(isOpenAction).length;
 
   kpiHost.innerHTML = [
-    { label: "Gap 需求数",            value: gaps.length,          sub: "差异需求清单" },
-    { label: "Action Item 总数",      value: acts.length,          sub: "行动项" },
+    { label: "Gap 需求数",            value: gaps.length,          sub: "差异需求总数" },
+    { label: "Action Item 总数",      value: acts.length,          sub: "行动项总数" },
     { label: "Action 未关闭",         value: openActs,             sub: "Open / Pending" },
-    { label: "Pending action item",   value: stage.pendingAction,  sub: "存在未关闭 Action 的 GAP" },
+    { label: "Pending action item",   value: stage.pendingAction,  sub: "含未关闭 Action" },
     { label: "Solution provided",     value: stage.solution,       sub: "方案已确认" },
   ].map(k => `<div class="dash-kpi">
     <div class="k-label">${esc(k.label)}</div>
