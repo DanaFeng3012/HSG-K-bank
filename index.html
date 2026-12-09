@@ -4278,7 +4278,7 @@ function renderDashboard() {
     designing: a.designing + r.designing, unconfirmed: a.unconfirmed + r.unconfirmed,
   }), { total: 0, confirmed: 0, designing: 0, unconfirmed: 0 });
 
-  const gapCard = (r, isTotal) => `<div class="mod-card clickable${isTotal ? " total" : ""}" data-mod="${esc(isTotal ? "__all__" : r.m)}" title="点击查看该模块的 GAP 清单">`
+  const gapCard = (r, isTotal) => `<div class="mod-card clickable${isTotal ? " total" : ""}" data-mod="${esc(isTotal ? "__all__" : r.m)}" title="点击查看该模块的 GAP 清单">
     <div class="mc-name" title="${esc(isTotal ? "全部模块" : r.m)}">${esc(isTotal ? "全部模块" : r.m)}</div>
     <div class="mc-total">${r.total}<em>Gap</em></div>
     <div class="mc-track"><i style="width:${pctOf(r.confirmed, r.total)}%"></i></div>
