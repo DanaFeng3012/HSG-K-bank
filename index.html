@@ -321,7 +321,7 @@
 
   /* ===== 差异需求清单 / Action item 清单 ===== */
   .req-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-  .req-bar .search-box input { width: 250px; }
+  .req-bar .search-box input { width: 168px; }
   .req-bar select { height: 36px; }
   .req-card { overflow-x: auto; }
   .req-card.hidden { display: none; }
@@ -441,7 +441,11 @@
     <div class="req-bar">
       <div class="search-box">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-        <input id="gap-search" placeholder="搜索编号 / 模块 / 描述…" />
+        <input id="gap-q-id" placeholder="Gap ID" />
+      </div>
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        <input id="gap-q-req" placeholder="REQ No" />
       </div>
       <select id="gap-filter-status"><option value="">全部状态</option></select>
       <select id="gap-filter-module"><option value="">全部模块</option></select>
@@ -475,7 +479,15 @@
     <div class="req-bar">
       <div class="search-box">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-        <input id="act-search" placeholder="搜索编号 / 事项 / 责任人…" />
+        <input id="act-q-id" placeholder="Action ID" />
+      </div>
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        <input id="act-q-req" placeholder="Req ID" />
+      </div>
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        <input id="act-q-owner" placeholder="Owner" />
       </div>
       <select id="act-filter-status"><option value="">全部状态</option></select>
       <select id="act-filter-module"><option value="">全部模块</option></select>
@@ -1201,8 +1213,8 @@ const REQ_STORAGE = { gaps: "kbank-gaps-v1", actions: "kbank-actions-v1" };
 const _reqLocalWrite = { gaps: false, actions: false };
 const _reqSaveTimer = { gaps: null, actions: null };
 const _reqFilters = {
-  gaps:    { q: "", status: "", module: "" },
-  actions: { q: "", status: "", module: "" },
+  gaps:    { gapId: "", reqNo: "", status: "", module: "" },
+  actions: { actionId: "", reqId: "", owner: "", status: "", module: "" },
 };
 const reqPath = kind => kind === "gaps" ? CONFIG.firebaseGapsPath : CONFIG.firebaseActionsPath;
 const gapStatusOf = k => CONFIG.gapStatuses.find(s => s.key === k) || { key: k || "—", label: k || "—", color: "#f2f3f5", text: "#86909c" };
@@ -3489,14 +3501,22 @@ function fmtDateCn(v) {
 /* ---- 筛选 & 渲染 ---- */
 function reqFiltered(kind) {
   const f = _reqFilters[kind];
-  const kw = f.q.trim().toLowerCase();
-  return REQ[kind].filter(x =>
-    (!f.status || x.status === f.status) &&
-    (!f.module || x.module === f.module) &&
-    (!kw || [x.gapId, x.actionId, x.reqNo, x.reqId, x.module, x.description, x.content,
-             x.hsgOwner, x.owner, x.ba, x.support, x.solutionCn, x.remark]
-      .join(" ").toLowerCase().includes(kw))
-  );
+  const like = (v, q) => {
+    if (!q) return true;
+    const a = String(v ?? "").toLowerCase().trim();
+    const b = q.toLowerCase().trim();
+    // 纯数字 ID 用精确匹配，避免「1」命中 10/11/100
+    if (/^\d+$/.test(b)) return a === b;
+    return a.includes(b);
+  };
+  return REQ[kind].filter(x => {
+    if (f.status && x.status !== f.status) return false;
+    if (f.module && x.module !== f.module) return false;
+    if (kind === "gaps") return like(x.gapId, f.gapId) && like(x.reqNo, f.reqNo);
+    // Owner 忽略空格差异：K Bank / KBank 视为同一个
+    const norm = v => String(v ?? "").replace(/\s+/g, "");
+    return like(x.actionId, f.actionId) && like(x.reqId, f.reqId) && like(norm(x.owner), norm(f.owner));
+  });
 }
 
 function refreshReqModuleFilter(kind) {
@@ -4086,8 +4106,10 @@ function initReqUI() {
   if (gs) { gs.innerHTML = `<option value="">全部状态</option>` + CONFIG.gapStatuses.map(s => `<option value="${s.key}">${esc(s.label)}</option>`).join(""); gs.onchange = () => { _reqFilters.gaps.status = gs.value; renderGaps(); }; }
   const gm = $("#gap-filter-module");
   if (gm) gm.onchange = () => { _reqFilters.gaps.module = gm.value; renderGaps(); };
-  const gq = $("#gap-search");
-  if (gq) gq.oninput = () => { _reqFilters.gaps.q = gq.value; renderGaps(); };
+  const gqId = $("#gap-q-id");
+  if (gqId) gqId.oninput = () => { _reqFilters.gaps.gapId = gqId.value; renderGaps(); };
+  const gqReq = $("#gap-q-req");
+  if (gqReq) gqReq.oninput = () => { _reqFilters.gaps.reqNo = gqReq.value; renderGaps(); };
 
   // Action item
   bind("#act-new", () => openReqModal("actions", null));
@@ -4098,8 +4120,12 @@ function initReqUI() {
   if (as) { as.innerHTML = `<option value="">全部状态</option>` + CONFIG.actionStatuses.map(s => `<option value="${s.key}">${esc(s.label)}</option>`).join(""); as.onchange = () => { _reqFilters.actions.status = as.value; renderActions(); }; }
   const am = $("#act-filter-module");
   if (am) am.onchange = () => { _reqFilters.actions.module = am.value; renderActions(); };
-  const aq = $("#act-search");
-  if (aq) aq.oninput = () => { _reqFilters.actions.q = aq.value; renderActions(); };
+  const aqId = $("#act-q-id");
+  if (aqId) aqId.oninput = () => { _reqFilters.actions.actionId = aqId.value; renderActions(); };
+  const aqReq = $("#act-q-req");
+  if (aqReq) aqReq.oninput = () => { _reqFilters.actions.reqId = aqReq.value; renderActions(); };
+  const aqOwner = $("#act-q-owner");
+  if (aqOwner) aqOwner.oninput = () => { _reqFilters.actions.owner = aqOwner.value; renderActions(); };
 
   // 数据大盘
   bind("#dash-print", () => window.print());
