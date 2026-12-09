@@ -2075,6 +2075,7 @@ function render() {
   try {
   const VIEWS = ["gaps", "actions", "dashboard", "table", "gantt"];
   if (!VIEWS.includes(currentView)) currentView = "gaps";
+  normalizeReqModules();   // 每次渲染前归一模块名，避免 GL / Credit 被拆成两行
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.view === currentView));
   const isReqView = currentView === "gaps" || currentView === "actions" || currentView === "dashboard";
   const hideChrome = isReqView || currentView === "table";
@@ -3498,10 +3499,29 @@ function saveReq(kind) {
   }, 350);
 }
 
+/* 模块名归一：原表两个 sheet 的模块写法不一致（GL vs General Ledger、Credit vs Credit &Collateral） */
+const MODULE_ALIASES = {
+  gl: "General Ledger",
+  generalledger: "General Ledger",
+  credit: "Credit &Collateral",
+  creditcollateral: "Credit &Collateral",
+};
+function normModuleName(m) {
+  const raw = String(m ?? "").trim();
+  if (!raw) return "";
+  const key = raw.toLowerCase().replace(/[\s&_\-]/g, "");
+  return MODULE_ALIASES[key] || raw;
+}
+function normalizeReqModules() {
+  ["gaps", "actions"].forEach(k => {
+    (REQ[k] || []).forEach(x => { if (x && x.module) x.module = normModuleName(x.module); });
+  });
+}
+
 function reqModules() {
-  const set = new Set(CONFIG.seed.map(s => s.name.replace(/【里程碑】/g, "")));
-  REQ.gaps.concat(REQ.actions).forEach(x => { if (x.module) set.add(x.module); });
-  return Array.from(set);
+  const set = new Set();
+  REQ.gaps.concat(REQ.actions).forEach(x => { if (x.module) set.add(normModuleName(x.module)); });
+  return Array.from(set).sort();
 }
 
 function nextReqCode(kind) {
@@ -3822,6 +3842,7 @@ function openReqModal(kind, item) {
       let v = el.value.trim();
       if (el.type === "date" && v) v = fmtDateCn(v);
       if ((key === "gapId" || key === "actionId") && !v) v = nextReqCode(kind);
+      if (key === "module") v = normModuleName(v);
       d[key] = v;
     });
     d.updatedAt = nowISO();
@@ -3964,6 +3985,7 @@ async function importReqExcel() {
           recs.forEach(rec => {
             if (!rec.gapId && !rec.reqNo) return;
             rec.status = reqStatusKey("gaps", rec.status);
+            rec.module = normModuleName(rec.module);
             const exist = REQ.gaps.find(x =>
               (rec.gapId && String(x.gapId || "").toLowerCase() === rec.gapId.toLowerCase()) ||
               (!rec.gapId && rec.reqNo && String(x.reqNo || "").toLowerCase() === rec.reqNo.toLowerCase()));
@@ -3984,6 +4006,7 @@ async function importReqExcel() {
           recs.forEach(rec => {
             if (!rec.actionId && !rec.content) return;
             rec.status = reqStatusKey("actions", rec.status);
+            rec.module = normModuleName(rec.module);
             const exist = REQ.actions.find(x =>
               String(x.actionId || "") === String(rec.actionId || "") &&
               String(x.module || "") === String(rec.module || ""));
