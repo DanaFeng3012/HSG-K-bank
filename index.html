@@ -420,6 +420,9 @@
   .pie-legend .lg-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pie-legend b { color: #101828; font-weight: 600; font-size: 11.5px; font-variant-numeric: tabular-nums; }
   .pie-legend em { font-style: normal; color: #98a2b3; font-size: 10.5px; width: 30px; text-align: right; }
+  .dash-kpis:empty { min-height: 86px; }
+  .dash-card > div[id^="dash-"]:empty { min-height: 56px; }
+  .dash-card > div[id^="dash-"]:empty::after { content: "加载中…"; font-size: 11.5px; color: #c4cad6; }
   .dash-empty { padding: 34px 10px; text-align: center; color: #98a2b3; font-size: 12px; }
 
   .dash-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 11.5px; }
@@ -1304,7 +1307,6 @@ function migrate(list) {
 
 let items = [];
 (async () => {
-  render();   // 先渲染一次空态，避免等待 Firebase 时页面白屏
   items = migrate(await store.load());
   const mergedAdded = applyUpdates(items);
   persist();
