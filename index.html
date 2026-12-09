@@ -4154,12 +4154,15 @@ function renderDashboard() {
 
   const stage = { pendingAction: 0, pendingBA: 0, pendingSA: 0, solution: 0, nochange: 0, other: 0 };
   gaps.forEach(g => { stage[gapStage(g)]++; });
-  const openActs = acts.filter(isOpenAction).length;
+  const openActs = acts.filter(isOpenAction);
+  const openBy = { HSG: 0, KBank: 0, "N/A": 0 };
+  openActs.forEach(a => { openBy[actBucketOf(a.owner)]++; });
+  const openSub = `KBank ${openBy.KBank} · HSG ${openBy.HSG}` + (openBy["N/A"] ? ` · N/A ${openBy["N/A"]}` : "");
 
   kpiHost.innerHTML = [
     { label: "Gap 需求数",            value: gaps.length,          sub: "差异需求总数" },
     { label: "Action Item 总数",      value: acts.length,          sub: "行动项总数" },
-    { label: "Action 未关闭",         value: openActs,             sub: "Open / Pending" },
+    { label: "Action 未关闭",         value: openActs.length,      sub: openSub },
     { label: "Pending action item",   value: stage.pendingAction,  sub: "含未关闭 Action" },
     { label: "Solution provided",     value: stage.solution,       sub: "方案已确认" },
   ].map(k => `<div class="dash-kpi">
