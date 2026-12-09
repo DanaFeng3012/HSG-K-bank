@@ -36,6 +36,10 @@
     -webkit-font-smoothing: antialiased;
   }
   .wrap { max-width: 1480px; margin: 0 auto; padding: 0 20px; overflow-x: hidden; box-sizing: border-box; }
+  @media (max-width: 900px) {
+    body { padding: 18px 12px; }
+    .wrap { padding: 0 4px; }
+  }
 
   /* page header */
   .page-head { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
@@ -325,13 +329,18 @@
   .req-bar select { height: 36px; }
   .req-card { overflow-x: auto; }
   .req-card.hidden { display: none; }
+  .req-table { min-width: 900px; }
+  .req-table thead th { background: #fafbfd; color: var(--text-soft); font-size: 11.5px; font-weight: 600;
+    letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; padding: 10px 14px;
+    position: sticky; top: 0; z-index: 2; }
   .req-table th, .req-table td { padding: 10px 14px; font-size: 13px; vertical-align: top; }
   .req-table td { white-space: normal; line-height: 1.5; }
   .req-table .req-code { font-weight: 700; color: var(--accent); cursor: pointer; white-space: nowrap; }
-  .req-table .req-module { color: var(--text); font-weight: 600; }
+  .req-table .req-module { display: inline-block; background: #f4f6fb; color: var(--text); border-radius: 6px;
+    padding: 2px 8px; font-weight: 600; font-size: 12px; white-space: nowrap; }
   .req-table .req-desc { max-width: 460px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .req-table .req-ellipsis { max-width: 190px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .req-table .req-muted { color: var(--text-soft); font-size: 12px; }
+  .req-table .req-muted { color: var(--text-soft); font-size: 12px; white-space: nowrap; }
   .req-table tbody tr:hover { background: var(--accent-soft); }
   .p-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
   .req-empty { padding: 48px 20px; text-align: center; color: var(--text-soft); font-size: 13.5px; }
@@ -353,7 +362,7 @@
   .dash-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .dash-head h2 { font-size: 18px; font-weight: 700; }
   .dash-head p { color: var(--text-soft); font-size: 12.5px; margin-top: 3px; }
-  .dash-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  .dash-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
   .dash-kpi { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
     padding: 14px 18px; box-shadow: var(--shadow); overflow: hidden; }
   .dash-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
@@ -364,12 +373,18 @@
   .dash-kpi .k-label { color: var(--text-soft); font-size: 12px; }
   .dash-kpi .k-value { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; line-height: 1.1; }
   .dash-kpi .k-sub { color: var(--text-soft); font-size: 11.5px; margin-top: 4px; }
-  .dash-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-items: start; }
   .dash-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    box-shadow: var(--shadow); padding: 16px 18px 12px; min-width: 0; }
-  .dash-card.wide { grid-column: span 1; }
-  .dash-card h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 10px; }
-  .dash-card h3 .dash-note { color: var(--text-soft); font-weight: 500; font-size: 11.5px; margin-left: 6px; }
+    box-shadow: var(--shadow); padding: 16px 18px 14px; min-width: 0; overflow: hidden;
+    display: flex; flex-direction: column; }
+  .dash-card.span12 { grid-column: span 12; }
+  .dash-card.span8 { grid-column: span 8; }
+  .dash-card.span7 { grid-column: span 7; }
+  .dash-card.span5 { grid-column: span 5; }
+  .dash-card.span4 { grid-column: span 4; }
+  .dash-card h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; }
+  .dash-card h3 .dash-note { color: var(--text-soft); font-weight: 500; font-size: 11.5px; }
+  .dash-scroll { overflow-x: auto; overflow-y: hidden; margin: 0 -6px; padding: 0 6px; }
   .dash-chart { width: 100%; overflow: visible; }
   .dash-chart text { font-family: var(--font); }
   .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
@@ -377,19 +392,47 @@
   .bar-row .bar-track { flex: 1; height: 14px; background: #f2f4f8; border-radius: 7px; overflow: hidden; }
   .bar-row .bar-fill { height: 100%; border-radius: 7px; background: linear-gradient(90deg, #6b7dff, #4b63ff); transition: width .3s ease; }
   .bar-row .bar-val { flex: 0 0 34px; text-align: right; font-size: 12px; font-weight: 700; color: var(--text-soft); }
-  .pie-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  .pie { width: 132px; height: 132px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.04); }
-  .pie-legend { flex: 1; min-width: 130px; display: flex; flex-direction: column; gap: 6px; }
+
+  /* 水平堆叠条（模块构成 / 关闭进度） */
+  .stack-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
+  .stack-row .s-label { flex: 0 0 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .stack-track { flex: 1; min-width: 60px; height: 16px; display: flex; border-radius: 5px; overflow: hidden; background: #f2f4f8; }
+  .stack-track i { height: 100%; transition: width .3s ease; }
+  .stack-row .s-val { flex: 0 0 42px; text-align: right; font-weight: 700; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  .stack-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 11.5px; color: var(--text-soft); }
+  .stack-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .stack-legend i { width: 9px; height: 9px; border-radius: 2px; }
+
+  .pie-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .pie { width: 138px; height: 138px; border-radius: 50%; flex-shrink: 0; position: relative;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.04); }
+  .pie::after { content: ""; position: absolute; inset: 30%; background: var(--surface); border-radius: 50%; }
+  .pie-legend { flex: 1; min-width: 132px; display: flex; flex-direction: column; gap: 7px; }
   .pie-legend > div { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-soft); }
   .pie-legend .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .pie-legend b { margin-left: auto; color: var(--text); font-size: 12.5px; }
+  .pie-legend .lg-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pie-legend b { color: var(--text); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .pie-legend em { font-style: normal; color: var(--text-soft); font-size: 11px; width: 34px; text-align: right; }
   .dash-empty { padding: 34px 10px; text-align: center; color: var(--text-soft); font-size: 12.5px; }
-  .dash-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  .dash-table th, .dash-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
-  .dash-table th:first-child, .dash-table td:first-child { text-align: left; }
-  .dash-table thead th { background: #fafbfd; color: var(--text-soft); font-size: 11.5px; font-weight: 600; }
-  .dash-table tr.total td { font-weight: 700; background: #fafbfd; }
+  .dash-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 12px; }
+  .dash-table th, .dash-table td { padding: 6px 9px; border-bottom: 1px solid #f1f3f7; text-align: right; white-space: nowrap; }
+  .dash-table th:first-child, .dash-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+  .dash-table thead th { background: #fafbfd; color: var(--text-soft); font-size: 11px; font-weight: 600;
+    white-space: normal; line-height: 1.3; vertical-align: bottom; }
+  .dash-table thead th:first-child { background: #fafbfd; }
+  .dash-table tbody td { font-variant-numeric: tabular-nums; }
+  .dash-table tbody tr:hover td { background: #f8f9fc; }
+  .dash-table tr.total td { font-weight: 700; background: #fafbfd; border-top: 1px solid var(--border-strong); }
+  .dash-table tr.total td:first-child { background: #fafbfd; }
   .dash-table td.zero { color: #c4cad6; }
+
+  @media (max-width: 1180px) {
+    .dash-card.span8, .dash-card.span7, .dash-card.span5, .dash-card.span4 { grid-column: span 12; }
+  }
+  @media (max-width: 900px) {
+    .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stack-row .s-label { flex-basis: 92px; }
+  }
 
   @media print {
     body { padding: 0; background: #fff; }
@@ -412,9 +455,9 @@
   </div>
 
   <div class="tabs">
-    <div class="tab active" data-view="gaps">差异需求清单</div>
+    <div class="tab active" data-view="dashboard">数据大盘</div>
+    <div class="tab" data-view="gaps">差异需求清单</div>
     <div class="tab" data-view="actions">Action item</div>
-    <div class="tab" data-view="dashboard">数据大盘</div>
     <div class="tab" data-view="table">模块总览</div>
     <div class="tab" data-view="gantt">甘特图</div>
   </div>
@@ -526,21 +569,32 @@
     </div>
     <div class="dash-kpis" id="dash-kpis"></div>
     <div class="dash-grid">
-      <div class="dash-card wide">
+      <div class="dash-card span8">
         <h3>GAP Status Overview <span class="dash-note">按模块 · 参考原表统计口径</span></h3>
-        <div id="dash-gapoverview"></div>
+        <div class="dash-scroll" id="dash-gapoverview"></div>
       </div>
-      <div class="dash-card">
+      <div class="dash-card span4">
         <h3>GAP 阶段分布</h3>
         <div id="dash-status"></div>
       </div>
-      <div class="dash-card wide">
-        <h3>Action Item Breakdown <span class="dash-note">Owner × Status</span></h3>
-        <div id="dash-breakdown"></div>
+
+      <div class="dash-card span7">
+        <h3>各模块 GAP 状态构成 <span class="dash-note">已确认 / 设计中 / 未确认</span></h3>
+        <div id="dash-gapbars"></div>
       </div>
-      <div class="dash-card">
-        <h3>Action 状态分布</h3>
-        <div id="dash-actstatus"></div>
+      <div class="dash-card span5">
+        <h3>Action Owner × 状态</h3>
+        <div id="dash-actowner"></div>
+      </div>
+
+      <div class="dash-card span12">
+        <h3>Action Item Breakdown <span class="dash-note">Owner × Status</span></h3>
+        <div class="dash-scroll" id="dash-breakdown"></div>
+      </div>
+
+      <div class="dash-card span12">
+        <h3>各模块 Action 关闭进度 <span class="dash-note">Closed / Open</span></h3>
+        <div id="dash-actbars"></div>
       </div>
     </div>
   </div>
@@ -1205,7 +1259,7 @@ function importBoardJSON() {
   inp.click();
 }
 
-let currentView = "gaps";
+let currentView = "dashboard";
 
 /* ---- 差异需求 / Action item 数据容器（必须在首次 render 前初始化） ---- */
 const REQ = { gaps: [], actions: [] };
@@ -3995,7 +4049,7 @@ function pieHTML(items) {
   return `<div class="pie-wrap">
     <div class="pie" style="background:conic-gradient(${stops})"></div>
     <div class="pie-legend">${items.map(i =>
-      `<div><span class="dot" style="background:${i.color}"></span>${esc(i.label)}<b>${i.n}</b></div>`).join("")}
+      `<div><span class="dot" style="background:${i.color}"></span><span class="lg-label">${esc(i.label)}</span><b>${i.n}</b><em>${total ? Math.round(i.n / total * 100) : 0}%</em></div>`).join("")}
     </div></div>`;
 }
 
@@ -4086,11 +4140,71 @@ function renderDashboard() {
       ${cellN(bdTotal.nC)}${cellN(bdTotal.nT)}${cellN(bdTotal.all)}</tr></tbody></table>`
     : `<div class="dash-empty">暂无数据</div>`;
 
-  // 两个饼图
+  // GAP 阶段分布饼图
   $("#dash-status").innerHTML = pieHTML(GAP_STAGES.map(st => ({ label: st.label, color: st.color, n: stage[st.key] })));
-  $("#dash-actstatus").innerHTML = pieHTML(CONFIG.actionStatuses.map(st => ({
-    label: st.label, color: st.text, n: acts.filter(a => String(a.status || "").toLowerCase() === st.key.toLowerCase()).length,
-  })));
+
+  // 各模块 GAP 状态构成（水平堆叠条）
+  const GAP_BUCKETS = [
+    { key: "confirmed",   label: "已确认", color: "#3bb066" },
+    { key: "designing",   label: "设计中", color: "#4b63ff" },
+    { key: "unconfirmed", label: "未确认", color: "#f7a234" },
+  ];
+  const gapBarRows = modules.map(m => {
+    const gs = gaps.filter(g => (g.module || "未填模块") === m);
+    const c = { confirmed: 0, designing: 0, unconfirmed: 0 };
+    gs.forEach(g => { c[gapConfirmBucket(g)]++; });
+    return { m, ...c, total: gs.length };
+  }).filter(r => r.total > 0);
+
+  $("#dash-gapbars").innerHTML = gapBarRows.length ? `
+    ${gapBarRows.map(r => `<div class="stack-row">
+      <span class="s-label" title="${esc(r.m)}">${esc(r.m)}</span>
+      <div class="stack-track">${GAP_BUCKETS.map(b => r[b.key]
+        ? `<i style="width:${r[b.key] / r.total * 100}%;background:${b.color}" title="${b.label} ${r[b.key]}"></i>` : "").join("")}</div>
+      <span class="s-val">${r.total}</span></div>`).join("")}
+    <div class="stack-legend">${GAP_BUCKETS.map(b => `<span><i style="background:${b.color}"></i>${b.label}</span>`).join("")}</div>`
+    : `<div class="dash-empty">暂无数据</div>`;
+
+  // Action Owner × 状态
+  const OWNER_GROUPS = ["HSG", "KBank", "N/A"];
+  const ownerRows = OWNER_GROUPS.map(g => {
+    const as = acts.filter(a => actBucketOf(a.owner) === g);
+    const closed = as.filter(a => /closed/i.test(String(a.status || ""))).length;
+    return { g, closed, open: as.length - closed, total: as.length };
+  });
+  const ownerTotal = ownerRows.reduce((s, r) => s + r.total, 0);
+  $("#dash-actowner").innerHTML = ownerTotal ? `
+    ${ownerRows.map(r => `<div class="stack-row">
+      <span class="s-label">${esc(r.g)}</span>
+      <div class="stack-track">${r.total ? `
+        <i style="width:${r.closed / r.total * 100}%;background:#3bb066" title="Closed ${r.closed}"></i>
+        <i style="width:${r.open / r.total * 100}%;background:#f77234" title="Open ${r.open}"></i>` : ""}</div>
+      <span class="s-val">${r.total}</span></div>`).join("")}
+    <div class="stack-legend">
+      <span><i style="background:#3bb066"></i>Closed</span>
+      <span><i style="background:#f77234"></i>Open</span>
+      <span>合计 ${ownerTotal}</span></div>`
+    : `<div class="dash-empty">暂无数据</div>`;
+
+  // 各模块 Action 关闭进度
+  const actBarRows = modules.map(m => {
+    const as = acts.filter(a => (a.module || "未填模块") === m);
+    const closed = as.filter(a => /closed/i.test(String(a.status || ""))).length;
+    return { m, closed, open: as.length - closed, total: as.length };
+  }).filter(r => r.total > 0);
+
+  $("#dash-actbars").innerHTML = actBarRows.length ? `
+    ${actBarRows.map(r => `<div class="stack-row">
+      <span class="s-label" title="${esc(r.m)}">${esc(r.m)}</span>
+      <div class="stack-track">
+        <i style="width:${r.closed / r.total * 100}%;background:#3bb066" title="Closed ${r.closed}"></i>
+        <i style="width:${r.open / r.total * 100}%;background:#f77234" title="Open ${r.open}"></i></div>
+      <span class="s-val">${Math.round(r.closed / r.total * 100)}%</span></div>`).join("")}
+    <div class="stack-legend">
+      <span><i style="background:#3bb066"></i>Closed</span>
+      <span><i style="background:#f77234"></i>Open</span>
+      <span>百分比为关闭率</span></div>`
+    : `<div class="dash-empty">暂无数据</div>`;
 }
 
 /* ---- 三大板块的事件绑定 ---- */
