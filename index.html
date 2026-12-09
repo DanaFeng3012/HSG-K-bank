@@ -388,6 +388,21 @@
   .mini-track { display: inline-block; width: 64px; height: 6px; border-radius: 99px; background: #f2f4f7;
     overflow: hidden; vertical-align: middle; margin-right: 7px; }
   .mini-track i { display: block; height: 100%; background: #12b76a; border-radius: 99px; }
+
+  /* 模块卡片（Action 关闭进度） */
+  .mod-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .mod-card { border: 1px solid #eef0f4; border-radius: 10px; padding: 11px 12px 12px; background: #fcfdff; }
+  .mod-card.total { background: #f6f8fb; border-color: #e2e7ef; }
+  .mod-card .mc-name { color: #667085; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mod-card .mc-total { color: #101828; font-size: 21px; font-weight: 650; letter-spacing: -.02em; margin-top: 6px;
+    line-height: 1; font-variant-numeric: tabular-nums; }
+  .mod-card .mc-total em { font-style: normal; color: #98a2b3; font-size: 10.5px; font-weight: 500; margin-left: 5px; }
+  .mod-card .mc-track { height: 5px; border-radius: 99px; background: #eef1f6; overflow: hidden; margin: 9px 0 8px; }
+  .mod-card .mc-track i { display: block; height: 100%; background: #12b76a; border-radius: 99px; }
+  .mod-card .mc-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #667085; line-height: 1.7; }
+  .mod-card .mc-row .dot { width: 6px; height: 6px; border-radius: 2px; flex-shrink: 0; }
+  .mod-card .mc-row .n { margin-left: auto; color: #101828; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mod-card .mc-row .p { width: 34px; text-align: right; color: #98a2b3; font-variant-numeric: tabular-nums; }
   .dash-card.span12 { grid-column: span 12; }
   .dash-card.span8 { grid-column: span 8; }
   .dash-card.span7 { grid-column: span 7; }
@@ -4234,7 +4249,7 @@ function renderDashboard() {
       ${numCell(ownerClosed, ownerTotal)}${numCell(ownerTotal - ownerClosed, ownerTotal)}</tr>
     </tbody></table>` : `<div class="dash-empty">暂无数据</div>`;
 
-  // 各模块 Action 关闭进度（表格 + 单值进度条）
+  // 各模块 Action 关闭进度（每个模块一张卡片）
   const actRows = modules.map(m => {
     const as = acts.filter(a => (a.module || "未填模块") === m);
     const closed = as.filter(a => /closed/i.test(String(a.status || ""))).length;
@@ -4244,15 +4259,17 @@ function renderDashboard() {
     total: a.total + r.total, closed: a.closed + r.closed, open: a.open + r.open,
   }), { total: 0, closed: 0, open: 0 });
 
-  $("#dash-actbars").innerHTML = actRows.length ? `<div class="dash-scroll"><table class="dash-table">
-    <thead><tr><th>Module</th><th>Action</th><th>Closed</th><th>Open</th><th>关闭率</th></tr></thead>
-    <tbody>${actRows.map(r => `<tr><td>${esc(r.m)}</td><td><b>${r.total}</b></td>
-      ${numCell(r.closed, r.total)}${numCell(r.open, r.total)}
-      <td><span class="mini-track"><i style="width:${pctOf(r.closed, r.total)}%"></i></span><b>${pctOf(r.closed, r.total)}%</b></td></tr>`).join("")}
-      <tr class="total"><td>总数</td><td>${aTot.total}</td>
-      ${numCell(aTot.closed, aTot.total)}${numCell(aTot.open, aTot.total)}
-      <td><span class="mini-track"><i style="width:${pctOf(aTot.closed, aTot.total)}%"></i></span><b>${pctOf(aTot.closed, aTot.total)}%</b></td></tr>
-    </tbody></table></div>` : `<div class="dash-empty">暂无数据</div>`;
+  const modCard = (r, isTotal) => `<div class="mod-card${isTotal ? " total" : ""}">
+    <div class="mc-name" title="${esc(isTotal ? "全部模块" : r.m)}">${esc(isTotal ? "全部模块" : r.m)}</div>
+    <div class="mc-total">${r.total}<em>Action</em></div>
+    <div class="mc-track"><i style="width:${pctOf(r.closed, r.total)}%"></i></div>
+    <div class="mc-row"><span class="dot" style="background:#12b76a"></span>Closed<span class="n">${r.closed}</span><span class="p">${pctOf(r.closed, r.total)}%</span></div>
+    <div class="mc-row"><span class="dot" style="background:#f04438"></span>Open<span class="n">${r.open}</span><span class="p">${pctOf(r.open, r.total)}%</span></div>
+  </div>`;
+
+  $("#dash-actbars").innerHTML = actRows.length
+    ? `<div class="mod-cards">${actRows.map(r => modCard(r, false)).join("")}${modCard({ ...aTot, m: "全部模块" }, true)}</div>`
+    : `<div class="dash-empty">暂无数据</div>`;
 }
 
 /* ---- 三大板块的事件绑定 ---- */
