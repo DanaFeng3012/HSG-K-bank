@@ -677,6 +677,11 @@
         <h3>各模块 Action 关闭进度 <span class="dash-note">Closed / Open</span></h3>
         <div id="dash-actbars"></div>
       </div>
+
+      <div class="dash-card span12">
+        <h3>Open Action × 模块 × Owner <span class="dash-note">仅统计状态为 Open 的 Action item · 点击卡片跳转筛选</span></h3>
+        <div id="dash-actopen"></div>
+      </div>
     </div>
   </div>
 
@@ -4428,6 +4433,40 @@ function renderDashboard() {
   $("#dash-actbars").innerHTML = actRows.length
     ? `<div class="mod-cards">${actRows.map(r => modCard(r, false)).join("")}${modCard({ ...aTot, m: "全部模块" }, true)}</div>`
     : `<div class="dash-empty">暂无数据</div>`;
+
+  // Open Action × 模块 × Owner（只看未关闭 Action，拆 KBank / HSG / N/A）
+  const openRows = modules.map(m => {
+    const ms = openActs.filter(a => (a.module || "未填模块") === m);
+    const kb = ms.filter(a => actBucketOf(a.owner) === "KBank").length;
+    const hg = ms.filter(a => actBucketOf(a.owner) === "HSG").length;
+    const na = ms.length - kb - hg;
+    return { m, kb, hg, na, total: ms.length };
+  }).filter(r => r.total > 0);
+  const oTot = openRows.reduce((a, r) => ({
+    total: a.total + r.total, kb: a.kb + r.kb, hg: a.hg + r.hg, na: a.na + r.na,
+  }), { total: 0, kb: 0, hg: 0, na: 0 });
+
+  const openCard = (r, isTotal) => {
+    const pctKB = pctOf(r.kb, r.total);
+    const pctHSG = pctOf(r.hg, r.total);
+    // 进度条：绿色段=KBank 占比，蓝色段=HSG 占比，剩余=N/A
+    const track = r.total
+      ? `<div class="mc-track" style="display:flex"><i style="width:${pctKB}%;background:#12b76a"></i><i style="width:${pctHSG}%;background:#2e6bff"></i><i style="width:${100 - pctKB - pctHSG}%;background:#c4cad6"></i></div>`
+      : `<div class="mc-track"><i style="width:0%;background:#c4cad6"></i></div>`;
+    return `<div class="mod-card clickable${isTotal ? " total" : ""}" data-openmod="${esc(isTotal ? "__all__" : r.m)}"
+      title="点击查看该模块的 Open Action（KBank ${r.kb} · HSG ${r.hg}${r.na ? ` · N/A ${r.na}` : ""}）">
+      <div class="mc-name" title="${esc(isTotal ? "全部模块" : r.m)}">${esc(isTotal ? "全部模块" : r.m)}</div>
+      <div class="mc-total">${r.total}<em>Open</em></div>
+      ${track}
+      <div class="mc-row"><span class="dot" style="background:#12b76a"></span>KBank<span class="n">${r.kb}</span><span class="p">${pctKB}%</span></div>
+      <div class="mc-row"><span class="dot" style="background:#2e6bff"></span>HSG<span class="n">${r.hg}</span><span class="p">${pctHSG}%</span></div>
+      ${r.na ? `<div class="mc-row"><span class="dot" style="background:#c4cad6"></span>N/A<span class="n">${r.na}</span><span class="p">${pctOf(r.na, r.total)}%</span></div>` : ""}
+    </div>`;
+  };
+
+  $("#dash-actopen").innerHTML = openRows.length
+    ? `<div class="mod-cards">${openRows.map(r => openCard(r, false)).join("")}${openCard({ ...oTot, m: "全部模块" }, true)}</div>`
+    : `<div class="dash-empty">当前无 Open 状态的 Action item</div>`;
 }
 
 /* ---- 三大板块的事件绑定 ---- */
@@ -4476,6 +4515,25 @@ function initReqUI() {
     const st = $("#act-filter-status"), md = $("#act-filter-module");
     if (st) st.value = "";
     if (md) md.value = "";
+    const tab = document.querySelector('.tab[data-view="actions"]');
+    if (tab) tab.click();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // 大盘「Open Action × 模块 × Owner」卡片 → 跳转 Action item 清单并自动筛选 Open + 模块
+  const openCardsHost = $("#dash-actopen");
+  if (openCardsHost) openCardsHost.onclick = e => {
+    const card = e.target.closest(".mod-card[data-openmod]");
+    if (!card) return;
+    const mod = card.dataset.openmod;
+    Object.assign(_reqFilters.actions, {
+      actionId: "", reqId: "", owner: "", status: "Open",
+      module: mod === "__all__" ? "" : mod,
+    });
+    ["#act-q-id", "#act-q-req", "#act-q-owner"].forEach(sel => { const el = $(sel); if (el) el.value = ""; });
+    const st = $("#act-filter-status"), md = $("#act-filter-module");
+    if (st) st.value = "Open";
+    if (md) md.value = mod === "__all__" ? "" : mod;
     const tab = document.querySelector('.tab[data-view="actions"]');
     if (tab) tab.click();
     window.scrollTo({ top: 0, behavior: "smooth" });
