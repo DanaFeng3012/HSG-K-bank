@@ -2163,8 +2163,8 @@ function render() {
   else if (currentView === "gantt") renderGantt();
   else if (currentView === "gaps") renderGaps();
   else if (currentView === "actions") renderActions();
+  if (currentView === "dashboard") renderDashboard();
   if (isReqView) renderListStats();
-  else renderDashboard();
   } catch(e) {
     const fullMsg = (e && e.stack) ? e.stack : String(e);
     try { localStorage.setItem("__board_err", fullMsg); } catch(_) {}
