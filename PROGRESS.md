@@ -1,6 +1,6 @@
 # K Bank 需求追踪看板 · 项目进度日报
 
-> 自动生成于 **2026-12-11 14:21:15**
+> 自动生成于 **2026-12-11 18:34:38**
 > 数据源：Firebase Realtime Database（实时拉取）+ git 本地仓库
 > 部署地址：https://danafeng3012.github.io/HSG-K-bank/index.html
 
@@ -11,10 +11,10 @@
 | 指标 | 数值 |
 |------|------|
 | GAP 总数 | **101** |
-| Action 总数 | **747** |
-| Action 未关闭 | **48** · KBank 45 · HSG 3 · N/A 0 |
-| Action 关闭率 | 93.6% (699/747) |
-| Firebase 最近数据刷新 | 2026-12-10T09:22:03.000Z |
+| Action 总数 | **748** |
+| Action 未关闭 | **43** · KBank 42 · HSG 1 · N/A 0 |
+| Action 关闭率 | 94.3% (705/748) |
+| Firebase 最近数据刷新 | 2026-12-11T10:33:37.000Z |
 
 ## 二、GAP 模块分布
 
@@ -26,21 +26,21 @@
 | Deposit | 14 |
 | FX Report | 10 |
 | CIF | 7 |
-| Common | 3 |
-| Payment | 2 |
+| Common | 4 |
 | API | 1 |
+| Payment | 1 |
 
 ## 三、GAP 状态分布
 
 | 状态 | 数量 |
 |------|-----:|
-| 方案已内部确认 | 35 |
-| 待行方确认方案 | 18 |
+| 方案已内部确认 | 37 |
+| 待行方确认方案 | 19 |
 | 需与行方沟通需求细节 | 15 |
-| 待分析 | 11 |
-| 无需改造 | 9 |
+| 无需改造 | 10 |
+| 待分析 | 6 |
+| 需求设计中 | 5 |
 | 待行方提供材料 | 4 |
-| 需求设计中 | 4 |
 | 重复需求 | 3 |
 | 经与行方沟通确认取消 | 1 |
 | 待内部进行方案评审 | 1 |
@@ -49,22 +49,22 @@
 
 | 模块 | Open 数 |
 |------|-------:|
-| Operational & HQ Reports | 11 |
-| Payment | 10 |
+| Deposit | 10 |
+| Payment | 9 |
 | FX Report | 8 |
-| General Ledger | 6 |
 | CIF | 5 |
-| API | 3 |
-| Deposit | 2 |
+| Common | 5 |
 | Credit &Collateral | 2 |
+| General Ledger | 2 |
 | FX | 1 |
+| Bond | 1 |
 
 ## 五、Action Owner 分布（含 Open/Closed）
 
 | Owner | 总数 | Open | Closed |
 |-------|-----:|-----:|-------:|
-| KBank | 156 | 45 | 111 |
-| HSG | 70 | 3 | 67 |
+| KBank | 157 | 42 | 115 |
+| HSG | 70 | 1 | 69 |
 | N/A | 521 | 0 | 521 |
 
 ## 六、Git 仓库状态
@@ -73,11 +73,12 @@
 |----|----|
 | 当前分支 | `main` |
 | Remote | https://github.com/DanaFeng3012/HSG-K-bank.git |
-| 最新提交 | `040f806 fix: render() 函数中 dashboard view 现在会正确调用 renderDashboard()（之前只走 else 分支永远不执行）` |
+| 最新提交 | `75a61d5 chore: PROGRESS.md 进度日报 + GitHub Actions 每天 18:00 云端自动更新` |
 | 与 origin/main 差 | ahead 0 / behind 0 |
 
 **最近 10 次提交：**
 
+- `75a61d5 chore: PROGRESS.md 进度日报 + GitHub Actions 每天 18:00 云端自动更新`
 - `040f806 fix: render() 函数中 dashboard view 现在会正确调用 renderDashboard()（之前只走 else 分支永远不执行）`
 - `48ce4a5 feat: 大盘新增 Open Action × 模块 × Owner 卡片（可点击跳转筛选）`
 - `687ad6a feat(list): GAP 清单与 Action item 列表检索栏上方新增数据统计卡片`
@@ -87,7 +88,6 @@
 - `f5089fa style(dashboard): Action 未关闭卡片中 KBank 绿色、HSG 蓝色并加粗放大`
 - `5cd4b4a fix(dashboard): 修复 gAP 卡片模板字符串提前闭合导致的语法错误`
 - `5681fb5 feat(dashboard): GAP 模块卡片可点击，跳转 GAP 清单并按该模块筛选（全部模块卡清空筛选）`
-- `9d74e43 feat(dashboard): Action 未关闭 KPI 卡补充 KBank / HSG 各自数量`
 
 ## 七、已实现功能清单
 
@@ -110,6 +110,6 @@
 
 ### 2026-12-11 · Daily Snapshot
 
-- GAP 101 · Action 747 · Open 48 (KBank 45 / HSG 3)
-- Action 关闭率 93.6%
-- 最新 commit: `040f806 fix: render() 函数中 dashboard view 现在会正确调用 renderDashboard()（之前只`
+- GAP 101 · Action 748 · Open 43 (KBank 42 / HSG 1)
+- Action 关闭率 94.3%
+- 最新 commit: `75a61d5 chore: PROGRESS.md 进度日报 + GitHub Actions 每天 18:00 云端自动更新`
