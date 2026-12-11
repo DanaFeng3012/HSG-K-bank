@@ -1,0 +1,40 @@
+name: Daily Progress Report
+
+# 每天 18:00 北京时间（= 10:00 UTC）云端自动更新 PROGRESS.md
+# 不依赖任何本地电脑 —— 纯 GitHub Actions 运行
+
+on:
+  schedule:
+    # 北京时间 18:00 = UTC 10:00
+    - cron: "0 10 * * *"
+  workflow_dispatch:  # 也支持手动点 Run workflow
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run progress report
+        run: python progress_report.py --full
+
+      - name: Commit & push
+        run: |
+          git config user.email "kbank-bot@github.com"
+          git config user.name "KBank Bot"
+          git add PROGRESS.md
+          if git diff --cached --quiet; then
+            echo "ℹ️  PROGRESS.md 无变化，跳过 commit"
+          else
+            git commit -m "📊 Daily progress update ($(date -u +%Y-%m-%d))"
+            git push origin main
+            echo "✅ PROGRESS.md 已推送"
+          fi
