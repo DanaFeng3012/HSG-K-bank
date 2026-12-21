@@ -13,6 +13,9 @@ jobs:
   generate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 允许 GITHUB_TOKEN 推送提交回仓库（默认只读，不加这段 git push 会 403 失败）
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repo
