@@ -1,6 +1,6 @@
 # K Bank 需求追踪看板 · 项目进度日报
 
-> 自动生成于 **2026-12-18 18:36:16**
+> 自动生成于 **2026-12-21 19:39:59**
 > 数据源：Firebase Realtime Database（实时拉取）+ git 本地仓库
 > 部署地址：https://danafeng3012.github.io/HSG-K-bank/index.html
 
@@ -14,7 +14,7 @@
 | Action 总数 | **1043** |
 | Action 未关闭 | **79** · KBank 63 · HSG 15 · N/A 1 |
 | Action 关闭率 | 92.4% (964/1043) |
-| Firebase 最近数据刷新 | 2026-12-18T10:34:52.000Z |
+| Firebase 最近数据刷新 | 2026-12-18T10:53:07.000Z |
 
 ## 二、GAP 模块分布
 
@@ -74,22 +74,13 @@
 | 项 | 值 |
 |----|----|
 | 当前分支 | `main` |
-| Remote | https://github.com/DanaFeng3012/HSG-K-bank.git |
-| 最新提交 | `f61b132 📊 Progress update: Action 748, Open 43 (KBank 42/HSG 1), 新增 Bond 模块` |
+| Remote | https://github.com/DanaFeng3012/HSG-K-bank |
+| 最新提交 | `0ca6a3f fix(ci): workflow 加 contents:write 权限，修复 git push 403 导致的每日失败通知` |
 | 与 origin/main 差 | ahead 0 / behind 0 |
 
 **最近 10 次提交：**
 
-- `f61b132 📊 Progress update: Action 748, Open 43 (KBank 42/HSG 1), 新增 Bond 模块`
-- `75a61d5 chore: PROGRESS.md 进度日报 + GitHub Actions 每天 18:00 云端自动更新`
-- `040f806 fix: render() 函数中 dashboard view 现在会正确调用 renderDashboard()（之前只走 else 分支永远不执行）`
-- `48ce4a5 feat: 大盘新增 Open Action × 模块 × Owner 卡片（可点击跳转筛选）`
-- `687ad6a feat(list): GAP 清单与 Action item 列表检索栏上方新增数据统计卡片`
-- `b7bddbe feat(dashboard): Action Owner 卡片可点击，跳转 Action item 清单并按 HSG/KBank/其他 筛选`
-- `9e6f9cd style(dashboard): GAP 阶段按模块分布由堆叠条改为数字表格（含阶段底色深浅），更易比较`
-- `ae41052 feat(dashboard): 新增各模块 GAP 占比饼图，GAP 分布区块移到左侧首列`
-- `f5089fa style(dashboard): Action 未关闭卡片中 KBank 绿色、HSG 蓝色并加粗放大`
-- `5cd4b4a fix(dashboard): 修复 gAP 卡片模板字符串提前闭合导致的语法错误`
+- `0ca6a3f fix(ci): workflow 加 contents:write 权限，修复 git push 403 导致的每日失败通知`
 
 ## 七、已实现功能清单
 
@@ -110,8 +101,8 @@
 
 ## 九、每日快照日志
 
-### 2026-12-18 · Daily Snapshot
+### 2026-12-21 · Daily Snapshot
 
 - GAP 149 · Action 1043 · Open 79 (KBank 63 / HSG 15)
 - Action 关闭率 92.4%
-- 最新 commit: `f61b132 📊 Progress update: Action 748, Open 43 (KBank 42/HSG 1), 新增 Bo`
+- 最新 commit: `0ca6a3f fix(ci): workflow 加 contents:write 权限，修复 git push 403 导致的每日失败通`
