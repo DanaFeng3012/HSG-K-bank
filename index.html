@@ -4382,6 +4382,7 @@ function renderStatusOverview() {
     const heat = (v, max) => !v ? "zero" : (v / max >= .66 ? "heat3" : v / max >= .33 ? "heat2" : "heat1");
     const maxOf = k => Math.max(1, ...rowsA.map(r => r[k] || 0));
     const cellT = (v, max) => `<td class="${heat(v, max)}">${v || "—"}</td>`;
+    const mGap = maxOf("gap");
 
     sumHostA.innerHTML = sumA;
     pieHostA.innerHTML = pieHTML(
