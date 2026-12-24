@@ -378,18 +378,23 @@
   .dash-head h2 { font-size: 17px; font-weight: 650; letter-spacing: -.01em; color: #101828; }
   .dash-head p { color: #98a2b3; font-size: 12px; margin-top: 4px; }
 
-  .dash-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .dash-kpi { background: #fff; border: 1px solid #e7eaf0; border-radius: 12px;
-    padding: 15px 16px 13px; box-shadow: 0 2px 6px rgba(16, 24, 40, .05); }
-  .dash-kpi .k-label { display: flex; align-items: center; gap: 7px; color: #98a2b3; font-size: 11.5px; }
-  .dash-kpi .k-label::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: #6172f3; flex-shrink: 0; }
+  .dash-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .dash-kpi { background: #fff; border: 1px solid #e7eaf0; border-radius: 14px;
+    padding: 14px 16px 14px; box-shadow: 0 2px 8px rgba(16, 24, 40, .05);
+    transition: box-shadow .16s ease, transform .16s ease; }
+  .dash-kpi:hover { box-shadow: 0 8px 22px rgba(16, 24, 40, .09); transform: translateY(-1px); }
+  .dash-kpi .k-head { display: flex; align-items: center; gap: 9px; }
+  .dash-kpi .k-ico { width: 27px; height: 27px; border-radius: 9px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }
+  .dash-kpi .k-label { color: #8a94a6; font-size: 11.5px; }
+  .dash-kpi .k-label::before { content: none; }
   .dash-kpi:nth-child(2) .k-label::before { background: #f79009; }
   .dash-kpi:nth-child(3) .k-label::before { background: #f04438; }
   .dash-kpi:nth-child(4) .k-label::before { background: #8b5cf6; }
   .dash-kpi:nth-child(5) .k-label::before { background: #12b76a; }
-  .dash-kpi .k-value { color: #101828; font-size: 27px; font-weight: 650; letter-spacing: -.025em;
-    margin-top: 9px; line-height: 1; font-variant-numeric: tabular-nums; }
-  .dash-kpi .k-sub { color: #8a94a6; font-size: 11.5px; margin-top: 7px; }
+  .dash-kpi .k-value { color: #101828; font-size: 30px; font-weight: 700; letter-spacing: -.03em;
+    margin-top: 11px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .dash-kpi .k-sub { color: #8a94a6; font-size: 11.5px; margin-top: 8px; }
   .k-own { font-weight: 700; }
   .k-own.kb { color: #12b76a; }
   .k-own.hsg { color: #2e6bff; }
@@ -444,7 +449,9 @@
   .dash-card.span5 { grid-column: span 5; }
   .dash-card.span4 { grid-column: span 4; }
   .dash-card h3 { font-size: 13.5px; font-weight: 650; color: #101828; margin-bottom: 14px;
-    display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px; letter-spacing: -.005em; }
+    display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; letter-spacing: -.005em; }
+  .dash-card h3::before { content: ""; width: 3px; height: 13px; border-radius: 2px;
+    background: #4b63ff; flex-shrink: 0; }
   .dash-card h3 .dash-note { color: #98a2b3; font-weight: 400; font-size: 11px; }
   .dash-scroll { overflow-x: auto; overflow-y: hidden; margin: 0 -4px; padding: 0 4px; }
   .dash-chart { width: 100%; overflow: visible; }
@@ -468,9 +475,14 @@
   .pie-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
   .pie-stack { align-self: start; }
   .pie-stack .pie-block + .pie-block { margin-top: 18px; padding-top: 16px; border-top: 1px dashed #e9ecf2; }
-  .pie { width: 132px; height: 132px; border-radius: 50%; flex-shrink: 0; position: relative;
+  .pie { width: 146px; height: 146px; border-radius: 50%; flex-shrink: 0; position: relative;
+    display: flex; align-items: center; justify-content: center;
     box-shadow: inset 0 0 0 1px rgba(16, 24, 40, .05); }
-  .pie::after { content: ""; position: absolute; inset: 33%; background: #fff; border-radius: 50%; }
+  .pie::after { content: ""; position: absolute; inset: 30%; background: #fff; border-radius: 50%; }
+  .pie-center { position: relative; z-index: 2; text-align: center; line-height: 1.05; }
+  .pie-center b { display: block; font-size: 21px; font-weight: 700; color: #101828;
+    letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .pie-center span { display: block; font-size: 9.5px; color: #98a2b3; margin-top: 3px; white-space: nowrap; }
   .pie-legend { flex: 1; min-width: 128px; display: flex; flex-direction: column; gap: 8px; }
   .pie-legend > div { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: #667085; }
   .pie-legend .dot { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
@@ -4284,7 +4296,7 @@ async function exportReqExcel(kind, templateOnly) {
 }
 
 /* ---- 数据大盘（参考 Status Overview 的统计口径） ---- */
-function pieHTML(items) {
+function pieHTML(items, center) {
   const total = items.reduce((s, i) => s + i.n, 0);
   if (!total) return `<div class="dash-empty">暂无数据</div>`;
   let acc = 0;
@@ -4295,7 +4307,9 @@ function pieHTML(items) {
     return `${i.color} ${from.toFixed(2)}% ${to.toFixed(2)}%`;
   }).join(", ");
   return `<div class="pie-wrap">
-    <div class="pie" style="background:conic-gradient(${stops})"></div>
+    <div class="pie" style="background:conic-gradient(${stops})">${center
+      ? `<div class="pie-center"><b>${esc(center.n)}</b>${center.label ? `<span>${esc(center.label)}</span>` : ""}</div>`
+      : ""}</div>
     <div class="pie-legend">${items.map(i =>
       `<div><span class="dot" style="background:${i.color}"></span><span class="lg-label">${esc(i.label)}</span><b>${i.n}</b><em>${total ? Math.round(i.n / total * 100) : 0}%</em></div>`).join("")}
     </div></div>`;
@@ -4382,7 +4396,7 @@ function renderStatusOverview() {
       { label: "无需改造/重复", color: SO_COLORS.cancel, n: T.nochange },
       { label: "待设计", color: SO_COLORS.pendingSA, n: T.design },
       { label: "待行方确认方案", color: SO_COLORS.solution, n: T.confirm },
-    ]);
+    ], { n: T.gap, label: "GAP 项" });
     tblA.innerHTML = `<table class="dash-table so-table">
       <thead><tr><th>Module</th><th>总需求项</th><th>GAP 项</th>
         <th><i class="dot" style="background:${SO_COLORS.pendingAction}"></i>待澄清</th>
@@ -4437,7 +4451,7 @@ function renderStatusOverview() {
       { label: "Customization 客制化", color: SO_COLORS.customization, n: F.customization },
       { label: "Pending Bank 待行方", color: SO_COLORS.pendingBank, n: F.pendingBank },
       { label: "Dropped 已放弃", color: SO_COLORS.dropped, n: F.dropped },
-    ]);
+    ], { n: F.total, label: "功能清单项" });
     tblB.innerHTML = `<table class="dash-table so-table">
       <thead><tr><th>Module</th><th>Total Items</th>
         <th><i class="dot" style="background:${SO_COLORS.supported}"></i>Supported</th>
@@ -4472,13 +4486,13 @@ function renderDashboard() {
     (openBy["N/A"] ? `<span class="k-sep">·</span><span class="k-own">N/A ${openBy["N/A"]}</span>` : "");
 
   kpiHost.innerHTML = [
-    { label: "Gap 需求数",            value: gaps.length,          sub: "差异需求总数" },
-    { label: "Action Item 总数",      value: acts.length,          sub: "行动项总数" },
-    { label: "Action 未关闭",         value: openActs.length,      subHTML: openSub },
-    { label: "Pending action item",   value: stage.pendingAction,  sub: "含未关闭 Action" },
-    { label: "Solution provided",     value: stage.solution,       sub: "方案已确认" },
+    { icon: "📋", tint: "#eef1ff", label: "Gap 需求数",          value: gaps.length,         sub: "差异需求总数" },
+    { icon: "🧾", tint: "#fff4e6", label: "Action Item 总数",    value: acts.length,         sub: "行动项总数" },
+    { icon: "⚠️", tint: "#ffeceb", label: "Action 未关闭",       value: openActs.length,     subHTML: openSub },
+    { icon: "⏳", tint: "#f4ecff", label: "Pending action item", value: stage.pendingAction, sub: "含未关闭 Action" },
+    { icon: "✅", tint: "#e8f9f0", label: "Solution provided",   value: stage.solution,      sub: "方案已确认" },
   ].map(k => `<div class="dash-kpi">
-    <div class="k-label">${esc(k.label)}</div>
+    <div class="k-head"><i class="k-ico" style="background:${k.tint}">${k.icon}</i><div class="k-label">${esc(k.label)}</div></div>
     <div class="k-value">${esc(k.value)}</div>
     <div class="k-sub">${k.subHTML || esc(k.sub)}</div></div>`).join("");
 
@@ -4558,7 +4572,8 @@ function renderDashboard() {
     : `<div class="dash-empty">暂无数据</div>`;
 
   // GAP 阶段分布饼图
-  $("#dash-status").innerHTML = pieHTML(GAP_STAGES.map(st => ({ label: st.label, color: st.color, n: stage[st.key] })));
+  $("#dash-status").innerHTML = pieHTML(GAP_STAGES.map(st => ({ label: st.label, color: st.color, n: stage[st.key] })),
+    { n: gaps.length, label: "GAP 项" });
 
   // GAP 阶段分布 · 按模块（表格：数字 + 占比，底色深浅表示占比大小）
   const stageRows = ovRows.filter(r => r.gapTotal > 0);
@@ -4614,7 +4629,8 @@ function renderDashboard() {
     "#f04438", "#eaaa08", "#14b8a6", "#6172f3", "#98a2b3"];
   $("#dash-modpie").innerHTML = gapRows.length
     ? pieHTML(gapRows.slice().sort((a, b) => b.total - a.total)
-        .map((r, i) => ({ label: r.m, color: MOD_PIE_COLORS[i % MOD_PIE_COLORS.length], n: r.total })))
+        .map((r, i) => ({ label: r.m, color: MOD_PIE_COLORS[i % MOD_PIE_COLORS.length], n: r.total })),
+        { n: gapRows.reduce((s, r) => s + r.total, 0), label: "GAP 项" })
     : `<div class="dash-empty">暂无数据</div>`;
   // Action Owner × 状态（每个 Owner 一张卡片）
   const OWNER_GROUPS = ["HSG", "KBank", "N/A"];
