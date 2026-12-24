@@ -178,6 +178,9 @@ GAP_COL_SPEC = {
     'contractNo':    ['合同编号'],
     'remark2':       ['备注'],
     'devComplexity': ['supported? （y/c/n/f）', 'supported'],
+    'gapSolution':   ['gap requiremnt and solution', 'gap requirement and solution'],
+    'fsdNote':       ['fsd更新说明'],
+    'supported':     ['supported? （y/c/n/f）', 'supported'],
 }
 
 ACTION_COL_SPEC = {
@@ -198,6 +201,10 @@ ACTION_COL_SPEC = {
     'remark':         ['remark'],
     'remark2':        ['備註', '备注'],
     'duplicate':      ['if duplicate'],
+    'historicRemark': ['historic remark'],
+    'supported':      ['supported?', 'supported'],
+    'ifGap':          ['if gap'],
+    'hsgFunctionCode': ['hsg function code'],
 }
 
 DATE_FIELDS = {'raisedDate', 'planSubmitDate', 'confirmDate', 'uatDate', 'loggedDate', 'targetDate'}
