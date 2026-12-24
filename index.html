@@ -401,7 +401,7 @@
   .k-sep { color: #c9cfdb; margin: 0 6px; }
 
   /* 列表页顶部统计卡 */
-  .list-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .list-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .list-stat { background: #fff; border: 1px solid #eceef2; border-radius: 11px; padding: 11px 15px; box-shadow: var(--shadow); }
   .list-stat .ls-label { display: flex; align-items: center; gap: 7px; color: #8a94a6; font-size: 11.5px; }
   .list-stat .ls-label::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: #4b63ff; flex-shrink: 0; }
@@ -2088,17 +2088,15 @@ const TRASH_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" s
 
 const EYE_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12s3.6-6.5 10.5-6.5S22.5 12 22.5 12s-3.6 6.5-10.5 6.5S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
 
+/* 兼容旧调用：统一走 gapGroupOf（5 类口径） */
 function gapConfirmBucket(g) {
-  const st = String(g.status || "");
-  if (/方案已内部确认|无需改造|取消|重复需求/.test(st)) return "confirmed";
-  if (/需求设计中|方案评审|设计中/.test(st)) return "designing";
-  return "unconfirmed";
+  return gapGroupOf(g);
 }
 
 /* 模块总览：只统计现有数据源（GAP 清单 + Action item），不再展示旧 Workshop 字段 */
 function renderModules() {
   $("#thead-row").innerHTML = `<th>模块</th>
-    <th>GAP 总数</th><th>已确认</th><th>未确认</th><th>设计中</th>
+    <th>GAP 总数</th>${GAP_GROUPS.map(g => `<th>${esc(g.short)}</th>`).join("")}
     <th>Action 总数</th><th>KBank</th><th>HSG</th><th>N/A</th><th>Closed</th><th>Open</th>`;
 
   const map = new Map();
@@ -2111,8 +2109,8 @@ function renderModules() {
   REQ.actions.forEach(a => touch(a.module).acts.push(a));
 
   const rows = Array.from(map.entries()).map(([m, v]) => {
-    const c = { gTotal: v.gaps.length, confirmed: 0, unconfirmed: 0, designing: 0 };
-    v.gaps.forEach(g => { c[gapConfirmBucket(g)]++; });
+    const c = { gTotal: v.gaps.length, signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+    v.gaps.forEach(g => { c[gapGroupOf(g)]++; });
     const a = { actTotal: v.acts.length, kbank: 0, hsg: 0, na: 0, closed: 0, open: 0 };
     v.acts.forEach(x => {
       const bucket = actBucketOf(x.owner);
@@ -2131,7 +2129,7 @@ function renderModules() {
     return;
   }
 
-  const KEYS = ["gTotal", "confirmed", "unconfirmed", "designing", "actTotal", "kbank", "hsg", "na", "closed", "open"];
+  const KEYS = ["gTotal", "signed", "pending", "design", "nochange", "clarify", "actTotal", "kbank", "hsg", "na", "closed", "open"];
   const T = KEYS.reduce((t, k) => ({ ...t, [k]: 0 }), {});
   rows.forEach(r => KEYS.forEach(k => { T[k] += r[k]; }));
 
@@ -2139,11 +2137,11 @@ function renderModules() {
   $("#tbody").innerHTML =
     rows.map(r => `<tr>
       <td style="font-weight:600">${esc(r.m)}</td>
-      ${td(r.gTotal)}${td(r.confirmed)}${td(r.unconfirmed)}${td(r.designing)}
+      ${td(r.gTotal)}${GAP_GROUPS.map(g => td(r[g.key] || 0)).join("")}
       ${td(r.actTotal)}${td(r.kbank)}${td(r.hsg)}${td(r.na)}${td(r.closed)}${td(r.open)}
     </tr>`).join("") +
     `<tr class="ov-total"><td>总数</td>
-      ${td(T.gTotal)}${td(T.confirmed)}${td(T.unconfirmed)}${td(T.designing)}
+      ${td(T.gTotal)}${GAP_GROUPS.map(g => td(T[g.key] || 0)).join("")}
       ${td(T.actTotal)}${td(T.kbank)}${td(T.hsg)}${td(T.na)}${td(T.closed)}${td(T.open)}
     </tr>`;
 }
@@ -3701,26 +3699,31 @@ function actionsOfGap(gap) {
 const isOpenAction = a => !/closed/i.test(String(a.status || ""));
 const displayOwner = o => String(o ?? "").replace(/K\s*Bank/gi, "KBank");
 
-/* GAP 阶段归类（对应原表 Status Overview 的四类口径） */
-function gapStage(g) {
-  if (actionsOfGap(g).some(isOpenAction)) return "pendingAction";
-  const s = `${g.status || ""} ${g.pendingAction || ""}`;
-  if (/无需改造|no change/i.test(s)) return "nochange";
-  if (/solution provided|方案已内部确认|已内部确认|无需改造|取消|重复需求/i.test(s)) return "solution";
-  if (/待行方提供|待行方确认|pending action item/i.test(s)) return "pendingAction";
-  if (/沟通需求细节|待分析|ba confirm|待 ?ba/i.test(s)) return "pendingBA";
-  if (/设计|方案评审|待 ?sa|sa provide/i.test(s)) return "pendingSA";
-  return "other";
+/* GAP 状态统一归为 5 类（全站唯一口径，按 Status 原文判定）
+   已 sign-off = 行方已确认方案
+   待确认      = 待行方确认方案 + 重复需求
+   待设计      = 需求设计中
+   无需改造    = 无需改造
+   待澄清      = 待分析 / 需与行方沟通需求细节 / 待行方提供材料 */
+const GAP_GROUPS = [
+  { key: "signed",   label: "已 sign-off",  short: "已 sign-off", color: "#12b76a" },
+  { key: "pending",  label: "待确认",        short: "待确认",      color: "#f79009" },
+  { key: "design",   label: "待设计",        short: "待设计",      color: "#6172f3" },
+  { key: "nochange", label: "无需改造",      short: "无需改造",    color: "#98a2b3" },
+  { key: "clarify",  label: "待澄清/待分析", short: "待澄清",      color: "#0ba5ec" },
+];
+
+function gapGroupOf(g) {
+  const s = String(g.status || "");
+  if (/行方已确认方案|方案已内部确认|已\s*sign|sign[\s-]?off/i.test(s)) return "signed";
+  if (/待行方确认方案|重复需求/.test(s)) return "pending";
+  if (/设计/.test(s)) return "design";
+  if (/无需改造/.test(s)) return "nochange";
+  return "clarify";
 }
 
-const GAP_STAGES = [
-  { key: "pendingAction", label: "Pending Action",             color: "#f79009" },
-  { key: "pendingBA",     label: "Pending BA",                 color: "#dc6803" },
-  { key: "pendingSA",     label: "Pending SA",                 color: "#6172f3" },
-  { key: "solution",      label: "Solution",                   color: "#12b76a" },
-  { key: "nochange",      label: "无需改造",                    color: "#98a2b3" },
-  { key: "other",         label: "其他",                        color: "#d0d5dd" },
-];
+const gapStage = g => gapGroupOf(g);
+const GAP_STAGES = GAP_GROUPS;
 
 const nowISO = () => new Date().toISOString();
 function fmtShortDate(v) {
@@ -3774,14 +3777,15 @@ function renderListStats() {
 
   const gapHost = $("#gap-list-stats");
   if (gapHost) {
-    const c = { confirmed: 0, designing: 0, unconfirmed: 0 };
-    gaps.forEach(g => { c[gapConfirmBucket(g)]++; });
+    const c = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+    gaps.forEach(g => { c[gapGroupOf(g)]++; });
     const pct = n => gaps.length ? Math.round(n / gaps.length * 100) : 0;
     gapHost.innerHTML = [
       { label: "GAP 总数", value: gaps.length, sub: "差异需求", cls: "" },
-      { label: "已确认", value: c.confirmed, sub: `占比 ${pct(c.confirmed)}%`, cls: "green" },
-      { label: "设计中", value: c.designing, sub: `占比 ${pct(c.designing)}%`, cls: "violet" },
-      { label: "未确认", value: c.unconfirmed, sub: `占比 ${pct(c.unconfirmed)}%`, cls: "orange" },
+      ...GAP_GROUPS.map(g => ({
+        label: g.label, value: c[g.key] || 0, sub: `占比 ${pct(c[g.key] || 0)}%`,
+        cls: g.key === "signed" ? "green" : g.key === "pending" ? "orange" : g.key === "design" ? "violet" : "",
+      })),
     ].map(k => `<div class="list-stat ${k.cls}">
       <div class="ls-label">${k.label}</div>
       <div class="ls-value">${k.value}</div>
@@ -4340,8 +4344,9 @@ function renderStatusOverview() {
   if (!tblA || !tblB) return;
 
   const EMPTY = `<div class="dash-empty">暂无数据 · 运行 sync_excel.py 同步 Status Overview</div>`;
-  const rq = (STATUS_OV && STATUS_OV.requirement && STATUS_OV.requirement.rows) || [];
-  const fs = (STATUS_OV && STATUS_OV.functional && STATUS_OV.functional.rows) || [];
+  const toArr = v => Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v) : []);
+  const rq = toArr(STATUS_OV && STATUS_OV.requirement && STATUS_OV.requirement.rows);
+  const fs = toArr(STATUS_OV && STATUS_OV.functional && STATUS_OV.functional.rows);
   const num = v => Number(v) || 0;
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
@@ -4355,67 +4360,48 @@ function renderStatusOverview() {
       const m = g.module || "未填模块";
       (gapsByMod[m] = gapsByMod[m] || []).push(g);
     });
-    const stageOfStatus = s => {
-      const t = String(s || "");
-      if (/待行方确认方案/.test(t)) return "confirm";
-      if (/无需改造|重复需求/.test(t)) return "nochange";
-      if (/设计/.test(t)) return "design";
-      return "clarify";   // 待分析 / 需与行方沟通需求细节 / 待行方提供材料
-    };
     const rowsA = rq.map(r => {
       const m = r.module || r.moduleCn;
       const gs = gapsByMod[m] || [];
-      const c = { clarify: 0, nochange: 0, design: 0, confirm: 0 };
-      gs.forEach(g => { c[stageOfStatus(g.status)]++; });
+      const c = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+      gs.forEach(g => { c[gapGroupOf(g)]++; });
       return { m, moduleCn: r.moduleCn, total: num(r.total), gap: gs.length, ...c };
     });
-    const T = rowsA.reduce((t, r) => ({
-      total: t.total + r.total, gap: t.gap + r.gap,
-      clarify: t.clarify + r.clarify, nochange: t.nochange + r.nochange,
-      design: t.design + r.design, confirm: t.confirm + r.confirm,
-    }), { total: 0, gap: 0, clarify: 0, nochange: 0, design: 0, confirm: 0 });
+    const T = rowsA.reduce((t, r) => {
+      const o = { total: t.total + r.total, gap: t.gap + r.gap };
+      GAP_GROUPS.forEach(g => { o[g.key] = (t[g.key] || 0) + (r[g.key] || 0); });
+      return o;
+    }, { total: 0, gap: 0, signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 });
 
     const sumA = `<div class="so-summary">
         <span class="so-item major">全量需求项<b>${T.total}</b></span>
         <span class="so-item major">GAP 项<b>${T.gap}<em>占 ${pct(T.gap, T.total)}%</em></b></span>
-        <span class="so-item"><i class="dot" style="background:${SO_COLORS.pendingAction}"></i>待澄清<b>${T.clarify}</b><em>${pct(T.clarify, T.gap)}%</em></span>
-        <span class="so-item"><i class="dot" style="background:${SO_COLORS.cancel}"></i>无需改造/重复<b>${T.nochange}</b><em>${pct(T.nochange, T.gap)}%</em></span>
-        <span class="so-item"><i class="dot" style="background:${SO_COLORS.pendingSA}"></i>待设计<b>${T.design}</b><em>${pct(T.design, T.gap)}%</em></span>
-        <span class="so-item"><i class="dot" style="background:${SO_COLORS.solution}"></i>待行方确认方案<b>${T.confirm}</b><em>${pct(T.confirm, T.gap)}%</em></span>
+        ${GAP_GROUPS.map(g => `<span class="so-item"><i class="dot" style="background:${g.color}"></i>${esc(g.label)}<b>${T[g.key] || 0}</b><em>${pct(T[g.key] || 0, T.gap)}%</em></span>`).join("")}
       </div>`;
 
     const heat = (v, max) => !v ? "zero" : (v / max >= .66 ? "heat3" : v / max >= .33 ? "heat2" : "heat1");
-    const maxOf = k => Math.max(1, ...rowsA.map(r => r[k]));
-    const mGap = maxOf("gap"), mCl = maxOf("clarify"), mNo = maxOf("nochange"),
-          mDe = maxOf("design"), mCo = maxOf("confirm");
+    const maxOf = k => Math.max(1, ...rowsA.map(r => r[k] || 0));
     const cellT = (v, max) => `<td class="${heat(v, max)}">${v || "—"}</td>`;
 
     sumHostA.innerHTML = sumA;
-    pieHostA.innerHTML = pieHTML([
-      { label: "待澄清", color: SO_COLORS.pendingAction, n: T.clarify },
-      { label: "无需改造/重复", color: SO_COLORS.cancel, n: T.nochange },
-      { label: "待设计", color: SO_COLORS.pendingSA, n: T.design },
-      { label: "待行方确认方案", color: SO_COLORS.solution, n: T.confirm },
-    ], { n: T.gap, label: "GAP 项" });
+    pieHostA.innerHTML = pieHTML(
+      GAP_GROUPS.map(g => ({ label: g.label, color: g.color, n: T[g.key] || 0 })),
+      { n: T.gap, label: "GAP 项" });
     tblA.innerHTML = `<table class="dash-table so-table">
       <thead><tr><th>Module</th><th>总需求项</th><th>GAP 项</th>
-        <th><i class="dot" style="background:${SO_COLORS.pendingAction}"></i>待澄清</th>
-        <th><i class="dot" style="background:${SO_COLORS.cancel}"></i>无需改造/重复</th>
-        <th><i class="dot" style="background:${SO_COLORS.pendingSA}"></i>待设计</th>
-        <th><i class="dot" style="background:${SO_COLORS.solution}"></i>待行方确认方案</th>
-        <th>GAP 占比</th><th>完成率</th></tr></thead>
+        ${GAP_GROUPS.map(g => `<th><i class="dot" style="background:${g.color}"></i>${esc(g.label)}</th>`).join("")}
+        <th>GAP 占比</th><th>已 sign-off 占比</th></tr></thead>
       <tbody>${rowsA.map(r => `<tr>
         <td title="${esc(r.moduleCn || r.m)}">${esc(r.m)}</td>
         <td><b>${r.total}</b></td>
-        ${cellT(r.gap, mGap)}${cellT(r.clarify, mCl)}${cellT(r.nochange, mNo)}
-        ${cellT(r.design, mDe)}${cellT(r.confirm, mCo)}
+        ${cellT(r.gap, mGap)}${GAP_GROUPS.map(g => cellT(r[g.key] || 0, maxOf(g.key))).join("")}
         <td>${pct(r.gap, r.total)}%</td>
-        <td>${pct(r.confirm, r.gap)}%</td></tr>`).join("")}
+        <td>${pct(r.signed || 0, r.gap)}%</td></tr>`).join("")}
         <tr class="total"><td>总计</td><td>${T.total}</td><td>${T.gap}</td>
-          <td>${T.clarify}</td><td>${T.nochange}</td><td>${T.design}</td><td>${T.confirm}</td>
-          <td>${pct(T.gap, T.total)}%</td><td>${pct(T.confirm, T.gap)}%</td></tr>
+          ${GAP_GROUPS.map(g => `<td>${T[g.key] || 0}</td>`).join("")}
+          <td>${pct(T.gap, T.total)}%</td><td>${pct(T.signed || 0, T.gap)}%</td></tr>
       </tbody></table>
-      <div class="so-chart-note">阶段列按 GAP 清单 Status 实时统计；总需求项取 Excel「Status Overview」原表</div>`;
+      <div class="so-chart-note">状态列按 GAP 清单 Status 实时统计（5 类口径）；总需求项取 Excel「Status Overview」原表</div>`;
   }
 
   /* ---------- 二、功能清单覆盖 ---------- */
@@ -4477,7 +4463,7 @@ function renderDashboard() {
   if (!kpiHost) return;
   const gaps = REQ.gaps, acts = REQ.actions;
 
-  const stage = { pendingAction: 0, pendingBA: 0, pendingSA: 0, solution: 0, nochange: 0, other: 0 };
+  const stage = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
   gaps.forEach(g => { stage[gapStage(g)]++; });
   const openActs = acts.filter(isOpenAction);
   const openBy = { HSG: 0, KBank: 0, "N/A": 0 };
@@ -4489,8 +4475,8 @@ function renderDashboard() {
     { icon: "📋", tint: "#eef1ff", label: "Gap 需求数",          value: gaps.length,         sub: "差异需求总数" },
     { icon: "🧾", tint: "#fff4e6", label: "Action Item 总数",    value: acts.length,         sub: "行动项总数" },
     { icon: "⚠️", tint: "#ffeceb", label: "Action 未关闭",       value: openActs.length,     subHTML: openSub },
-    { icon: "⏳", tint: "#f4ecff", label: "Pending action item", value: stage.pendingAction, sub: "含未关闭 Action" },
-    { icon: "✅", tint: "#e8f9f0", label: "Solution provided",   value: stage.solution,      sub: "方案已确认" },
+    { icon: "⏳", tint: "#fff4e6", label: "待确认",   value: stage.pending || 0,  sub: "待行方确认方案 + 重复需求" },
+    { icon: "✅", tint: "#e8f9f0", label: "已 sign-off", value: stage.signed || 0, sub: "行方已确认方案" },
   ].map(k => `<div class="dash-kpi">
     <div class="k-head"><i class="k-ico" style="background:${k.tint}">${k.icon}</i><div class="k-label">${esc(k.label)}</div></div>
     <div class="k-value">${esc(k.value)}</div>
@@ -4508,37 +4494,31 @@ function renderDashboard() {
   const ovRows = modules.map(m => {
     const gs = gaps.filter(g => (g.module || "未填模块") === m);
     const as = acts.filter(a => (a.module || "未填模块") === m);
-    const c = { pendingAction: 0, pendingBA: 0, pendingSA: 0, solution: 0, nochange: 0, other: 0 };
-    gs.forEach(g => { c[gapStage(g)]++; });
+    const c = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+    gs.forEach(g => { c[gapGroupOf(g)]++; });
     return { m, actionTotal: as.length, gapTotal: gs.length, ...c };
   });
-  const ovTotal = ovRows.reduce((t, r) => ({
-    actionTotal: t.actionTotal + r.actionTotal, gapTotal: t.gapTotal + r.gapTotal,
-    pendingAction: t.pendingAction + r.pendingAction, pendingBA: t.pendingBA + r.pendingBA,
-    pendingSA: t.pendingSA + r.pendingSA, solution: t.solution + r.solution,
-    nochange: t.nochange + r.nochange, other: t.other + r.other,
-  }), { actionTotal: 0, gapTotal: 0, pendingAction: 0, pendingBA: 0, pendingSA: 0, solution: 0, nochange: 0, other: 0 });
+  const ovTotal = ovRows.reduce((t, r) => {
+    const o = { actionTotal: t.actionTotal + r.actionTotal, gapTotal: t.gapTotal + r.gapTotal };
+    GAP_GROUPS.forEach(g => { o[g.key] = (t[g.key] || 0) + (r[g.key] || 0); });
+    return o;
+  }, { actionTotal: 0, gapTotal: 0, signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 });
 
   // 按列最大值着色，让数值分布一眼可读
-  const colMax = key => Math.max(1, ...ovRows.map(r => r[key]));
-  const hMax = {
-    actionTotal: colMax("actionTotal"), gapTotal: colMax("gapTotal"),
-    pendingAction: colMax("pendingAction"), pendingBA: colMax("pendingBA"),
-    pendingSA: colMax("pendingSA"), solution: colMax("solution"),
-  };
+  const colMax = key => Math.max(1, ...ovRows.map(r => r[key] || 0));
+  const hMax = { actionTotal: colMax("actionTotal"), gapTotal: colMax("gapTotal") };
+  GAP_GROUPS.forEach(g => { hMax[g.key] = colMax(g.key); });
   const heatCls = (v, max) => !v ? "zero" : (v / max >= .66 ? "heat3" : v / max >= .33 ? "heat2" : "heat1");
   const cellH = (v, max) => `<td class="${heatCls(v, max)}">${v}</td>`;
 
   $("#dash-gapoverview").innerHTML = ovRows.length ? `<table class="dash-table">
-    <thead><tr><th>Module</th><th>Action Items</th><th>Gap</th><th title="Pending action item">Pending Action</th>
-      <th title="Pending for BA confirm">Pending BA</th><th title="Pending for SA provide solution">Pending SA</th><th title="Solution provided">Solution</th></tr></thead>
+    <thead><tr><th>Module</th><th>Action Items</th><th>Gap</th>
+      ${GAP_GROUPS.map(g => `<th>${esc(g.label)}</th>`).join("")}</tr></thead>
     <tbody>${ovRows.map(r => `<tr>
       <td>${esc(r.m)}</td>${cellH(r.actionTotal, hMax.actionTotal)}${cellH(r.gapTotal, hMax.gapTotal)}
-      ${cellH(r.pendingAction, hMax.pendingAction)}${cellH(r.pendingBA, hMax.pendingBA)}
-      ${cellH(r.pendingSA, hMax.pendingSA)}${cellH(r.solution, hMax.solution)}</tr>`).join("")}
+      ${GAP_GROUPS.map(g => cellH(r[g.key] || 0, hMax[g.key])).join("")}</tr>`).join("")}
     <tr class="total"><td>总数</td><td>${ovTotal.actionTotal}</td><td>${ovTotal.gapTotal}</td>
-      <td>${ovTotal.pendingAction}</td><td>${ovTotal.pendingBA}</td>
-      <td>${ovTotal.pendingSA}</td><td>${ovTotal.solution}</td></tr>
+      ${GAP_GROUPS.map(g => `<td>${ovTotal[g.key] || 0}</td>`).join("")}</tr>
     </tbody></table>` : `<div class="dash-empty">暂无数据</div>`;
 
   const cellN = n => `<td class="${n ? "" : "zero"}">${n}</td>`;
@@ -4601,23 +4581,22 @@ function renderDashboard() {
   ];
   const gapRows = modules.map(m => {
     const gs = gaps.filter(g => (g.module || "未填模块") === m);
-    const c = { confirmed: 0, designing: 0, unconfirmed: 0 };
-    gs.forEach(g => { c[gapConfirmBucket(g)]++; });
+    const c = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+    gs.forEach(g => { c[gapGroupOf(g)]++; });
     return { m, ...c, total: gs.length };
   }).filter(r => r.total > 0);
   const pctOf = (n, t) => t ? Math.round(n / t * 100) : 0;
-  const gTot = gapRows.reduce((a, r) => ({
-    total: a.total + r.total, confirmed: a.confirmed + r.confirmed,
-    designing: a.designing + r.designing, unconfirmed: a.unconfirmed + r.unconfirmed,
-  }), { total: 0, confirmed: 0, designing: 0, unconfirmed: 0 });
+  const gTot = gapRows.reduce((a, r) => {
+    const o = { total: a.total + r.total };
+    GAP_GROUPS.forEach(g => { o[g.key] = (a[g.key] || 0) + (r[g.key] || 0); });
+    return o;
+  }, { total: 0, signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 });
 
   const gapCard = (r, isTotal) => `<div class="mod-card clickable${isTotal ? " total" : ""}" data-mod="${esc(isTotal ? "__all__" : r.m)}" title="点击查看该模块的 GAP 清单">
     <div class="mc-name" title="${esc(isTotal ? "全部模块" : r.m)}">${esc(isTotal ? "全部模块" : r.m)}</div>
     <div class="mc-total">${r.total}<em>Gap</em></div>
-    <div class="mc-track"><i style="width:${pctOf(r.confirmed, r.total)}%"></i></div>
-    <div class="mc-row"><span class="dot" style="background:#12b76a"></span>已确认<span class="n">${r.confirmed}</span><span class="p">${pctOf(r.confirmed, r.total)}%</span></div>
-    <div class="mc-row"><span class="dot" style="background:#6172f3"></span>设计中<span class="n">${r.designing}</span><span class="p">${pctOf(r.designing, r.total)}%</span></div>
-    <div class="mc-row"><span class="dot" style="background:#f79009"></span>未确认<span class="n">${r.unconfirmed}</span><span class="p">${pctOf(r.unconfirmed, r.total)}%</span></div>
+    <div class="mc-track"><i style="width:${pctOf(r.signed, r.total)}%"></i></div>
+    ${GAP_GROUPS.map(g => `<div class="mc-row"><span class="dot" style="background:${g.color}"></span>${esc(g.label)}<span class="n">${r[g.key] || 0}</span><span class="p">${pctOf(r[g.key] || 0, r.total)}%</span></div>`).join("")}
   </div>`;
 
   $("#dash-gapbars").innerHTML = gapRows.length
