@@ -1,6 +1,6 @@
 # K Bank 需求追踪看板 · 项目进度日报
 
-> 自动生成于 **2026-12-23 17:00:16**
+> 自动生成于 **2026-12-24 17:00:58**
 > 数据源：Firebase Realtime Database（实时拉取）+ git 本地仓库
 > 部署地址：https://danafeng3012.github.io/HSG-K-bank/index.html
 
@@ -12,9 +12,9 @@
 |------|------|
 | GAP 总数 | **149** |
 | Action 总数 | **1133** |
-| Action 未关闭 | **80** · KBank 60 · HSG 20 · N/A 0 |
-| Action 关闭率 | 92.9% (1053/1133) |
-| Firebase 最近数据刷新 | 2026-12-23T09:43:29.000Z |
+| Action 未关闭 | **81** · KBank 60 · HSG 21 · N/A 0 |
+| Action 关闭率 | 92.9% (1052/1133) |
+| Firebase 最近数据刷新 | 2026-12-24T09:00:49.000Z |
 
 ## 二、GAP 模块分布
 
@@ -34,13 +34,11 @@
 
 | 状态 | 数量 |
 |------|-----:|
+| 待行方确认方案 | 52 |
 | 待分析 | 49 |
-| 方案已内部确认 | 26 |
-| 待行方确认方案 | 19 |
-| 无需改造 | 18 |
-| 需与行方沟通需求细节 | 15 |
-| 重复需求 | 11 |
-| 待内部进行方案评审 | 6 |
+| 需与行方沟通需求细节 | 18 |
+| 无需改造 | 17 |
+| 重复需求 | 8 |
 | 待行方提供材料 | 3 |
 | 需求设计中 | 2 |
 
@@ -53,8 +51,8 @@
 | FX Report | 9 |
 | Payment | 9 |
 | Trade Finance | 6 |
+| Credit &Collateral | 6 |
 | CIF | 5 |
-| Credit &Collateral | 5 |
 | Common | 5 |
 | FX | 2 |
 | General Ledger | 2 |
@@ -65,7 +63,7 @@
 | Owner | 总数 | Open | Closed |
 |-------|-----:|-----:|-------:|
 | KBank | 172 | 60 | 112 |
-| HSG | 89 | 20 | 69 |
+| HSG | 89 | 21 | 68 |
 | N/A | 872 | 0 | 872 |
 
 ## 六、Git 仓库状态
@@ -74,12 +72,12 @@
 |----|----|
 | 当前分支 | `main` |
 | Remote | https://github.com/DanaFeng3012/HSG-K-bank |
-| 最新提交 | `0e811d8 📊 数据更新(1223): GAP 149 / Action 1133, 新增 Trade Finance 模块；清洗 173 处日期前缀` |
+| 最新提交 | `22807ee fix(dashboard): 补回 mGap 声明，修复需求项全貌渲染时 ReferenceError 导致整页空白` |
 | 与 origin/main 差 | ahead 0 / behind 0 |
 
 **最近 10 次提交：**
 
-- `0e811d8 📊 数据更新(1223): GAP 149 / Action 1133, 新增 Trade Finance 模块；清洗 173 处日期前缀`
+- `22807ee fix(dashboard): 补回 mGap 声明，修复需求项全貌渲染时 ReferenceError 导致整页空白`
 
 ## 七、已实现功能清单
 
@@ -100,8 +98,8 @@
 
 ## 九、每日快照日志
 
-### 2026-12-23 · Daily Snapshot
+### 2026-12-24 · Daily Snapshot
 
-- GAP 149 · Action 1133 · Open 80 (KBank 60 / HSG 20)
+- GAP 149 · Action 1133 · Open 81 (KBank 60 / HSG 21)
 - Action 关闭率 92.9%
-- 最新 commit: `0e811d8 📊 数据更新(1223): GAP 149 / Action 1133, 新增 Trade Finance 模块；清洗 17`
+- 最新 commit: `22807ee fix(dashboard): 补回 mGap 声明，修复需求项全貌渲染时 ReferenceError 导致整页空白`
