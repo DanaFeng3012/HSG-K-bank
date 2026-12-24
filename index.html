@@ -3686,7 +3686,7 @@ function gapStage(g) {
   const s = `${g.status || ""} ${g.pendingAction || ""}`;
   if (/无需改造|no change/i.test(s)) return "nochange";
   if (/solution provided|方案已内部确认|已内部确认|无需改造|取消|重复需求/i.test(s)) return "solution";
-  if (/待行方提供|pending action item/i.test(s)) return "pendingAction";
+  if (/待行方提供|待行方确认|pending action item/i.test(s)) return "pendingAction";
   if (/沟通需求细节|待分析|ba confirm|待 ?ba/i.test(s)) return "pendingBA";
   if (/设计|方案评审|待 ?sa|sa provide/i.test(s)) return "pendingSA";
   return "other";

@@ -118,84 +118,132 @@ def parse_xlsx(path):
 
         return result
 
+# ============ 表头驱动的列定位（原表列序会变，不写死列字母） ============
+def _norm_hdr(v):
+    return re.sub(r'\s+', ' ', str(v or '')).strip().lower()
+
+
+def build_colmap(header_row, spec):
+    """spec: {field: [候选表头...]} → {field: 列字母}；先精确匹配，再前缀匹配"""
+    norm = {}
+    for col, val in header_row.items():
+        h = _norm_hdr(val)
+        if h:
+            norm.setdefault(h, col)
+    out = {}
+    for field, keys in spec.items():
+        for k in keys:
+            if _norm_hdr(k) in norm:
+                out[field] = norm[_norm_hdr(k)]
+                break
+        if field in out:
+            continue
+        for k in keys:
+            for h, col in norm.items():
+                if h.startswith(_norm_hdr(k)):
+                    out[field] = col
+                    break
+            if field in out:
+                break
+    return out
+
+
+GAP_COL_SPEC = {
+    'module':        ['module'],
+    'gapId':         ['gap id 差异需求编号', 'gap id'],
+    'reqNo':         ['req no rfp文档编号', 'req no'],
+    'raisedDate':    ['raised date'],
+    'support':       ['support'],
+    'description':   ['requirement description 需求描述', 'requirement description'],
+    'customization': ['customization gap客制化', 'customization'],
+    'ba':            ['hsg ba'],
+    'pendingAction': ['if have pending action'],
+    'actionIds':     ['action item id'],
+    'solutionCn':    ['system design solution 系统设计方案', 'system design solution'],
+    'solutionEn':    ['english solution 英文解决方案', 'english solution'],
+    'imageDemo':     ['relevant screenshots or swimlane diagrams 交易', 'relevant screenshots'],
+    'useCase':       ['business scenarios or use case 业务场景或用例', 'business scenarios'],
+    'scope':         ['scope 范围', 'scope'],
+    'complexity':    ['ccomplexity 复杂度', 'ccomplexity', 'complexity'],
+    'status':        ['status 状态', 'status'],
+    'hsgOwner':      ['hsg owner hsg负责人', 'hsg owner'],
+    'phase':         ['phase 实施阶段', 'phase'],
+    'mandays':       ['工作量评估 mandays', '工作量评估'],
+    'actualMandays': ['实际收工作量 actual mandays', '实际'],
+    'remark':        ['备注 remark', 'remark'],
+    'docNo':         ['方案文档编号'],
+    'planSubmitDate': ['计划方案提交日期'],
+    'confirmDate':   ['需求确认日期'],
+    'uatDate':       ['计划更新uat日期'],
+    'contractNo':    ['合同编号'],
+    'remark2':       ['备注'],
+    'devComplexity': ['supported? （y/c/n/f）', 'supported'],
+}
+
+ACTION_COL_SPEC = {
+    'actionId':       ['action id'],
+    'module':         ['module'],
+    'reqId':          ['req id'],
+    'reqDescription': ['req description'],
+    'content':        ['action item(pending requirement in brief', 'action item'],
+    'followUp':       ['follow-up required'],
+    'owner':          ['owner'],
+    'department':     ['department'],
+    'contact':        ['contact person'],
+    'developer':      ['developer'],
+    'loggedDate':     ['logged date'],
+    'targetDate':     ['target date'],
+    'priority':       ['priority'],
+    'status':         ['status'],
+    'remark':         ['remark'],
+    'remark2':        ['備註', '备注'],
+    'duplicate':      ['if duplicate'],
+}
+
+DATE_FIELDS = {'raisedDate', 'planSubmitDate', 'confirmDate', 'uatDate', 'loggedDate', 'targetDate'}
+
+
+def _row_to_dict(r, cmap):
+    d = {}
+    for field, col in cmap.items():
+        v = str(r.get(col, '') or '').strip()
+        d[field] = excel_date(v) if field in DATE_FIELDS else v
+    return d
+
+
 # ============ GAP 解析 ============
 def parse_gaps(rows):
-    """rows[0]=表头, rows[1:]=数据"""
+    """rows[0]=表头, rows[1:]=数据；按表头名定位列"""
+    if not rows:
+        return []
+    cmap = build_colmap(rows[0], GAP_COL_SPEC)
+    missing = [k for k in ('module', 'gapId') if k not in cmap]
+    if missing:
+        print(f'   ⚠️ GAP 表缺少必要列: {missing}')
     gaps = []
     for r in rows[1:]:
-        # A=Module, B=Gap ID, C=REQ No, D=Raised Date, E=Support,
-        # F=Requirement Description, G=Customization, H=HSG BA,
-        # I=pending action, J=Action Item ID, K=system design solution,
-        # L=English Solution, N=Screenshots, P=UseCase, Q=Scope,
-        # R=Complexity, S=Status, T=HSG Owner, U=Phase, V=mandays,
-        # W=Actual mandays, X=Remark, Y=docNo, Z=planSubmitDate,
-        # AA=confirmDate, AB=uatDate, AC=contractNo, AD=remark2, AE=devComplexity
-        if not r.get('A', '').strip():
+        if not str(r.get(cmap.get('module', 'A'), '')).strip():
             continue
-        gap = {
-            'module':        norm_module(r.get('A', '')),
-            'gapId':         r.get('B', '').strip(),
-            'reqNo':         r.get('C', '').strip(),
-            'raisedDate':    excel_date(r.get('D', '')),
-            'support':       r.get('E', '').strip(),
-            'description':   r.get('F', '').strip(),
-            'customization': r.get('G', '').strip(),
-            'ba':            r.get('H', '').strip(),
-            'pendingAction': r.get('I', '').strip(),
-            'actionIds':     r.get('J', '').strip(),
-            'solutionCn':    r.get('K', '').strip(),
-            'solutionEn':    r.get('L', '').strip(),
-            'imageDemo':     r.get('N', '').strip(),
-            'useCase':       r.get('P', '').strip(),
-            'scope':         r.get('Q', '').strip(),
-            'complexity':    r.get('R', '').strip(),
-            'status':        r.get('S', '').strip(),
-            'hsgOwner':      r.get('T', '').strip(),
-            'phase':         r.get('U', '').strip(),
-            'mandays':       r.get('V', '').strip(),
-            'actualMandays': r.get('W', '').strip(),
-            'remark':        r.get('X', '').strip(),
-            'docNo':         r.get('Y', '').strip(),
-            'planSubmitDate': excel_date(r.get('Z', '')),
-            'confirmDate':   excel_date(r.get('AA', '')),
-            'uatDate':       excel_date(r.get('AB', '')),
-            'contractNo':    r.get('AC', '').strip(),
-            'remark2':       r.get('AD', '').strip(),
-            'devComplexity': r.get('AE', '').strip(),
-        }
+        gap = _row_to_dict(r, cmap)
+        gap['module'] = norm_module(gap.get('module', ''))
         gaps.append(gap)
     return gaps
 
 # ============ Action 解析 ============
 def parse_actions(rows):
-    """rows[0]=表头, rows[1:]=数据"""
+    """rows[0]=表头, rows[1:]=数据；按表头名定位列"""
+    if not rows:
+        return []
+    cmap = build_colmap(rows[0], ACTION_COL_SPEC)
+    missing = [k for k in ('actionId', 'module') if k not in cmap]
+    if missing:
+        print(f'   ⚠️ Action 表缺少必要列: {missing}')
     actions = []
     for r in rows[1:]:
-        # A=Action ID, B=Module, C=Req ID, D=Req Description,
-        # E=Action Item, F=Follow-up Required, G=Owner, H=Department,
-        # I=Contact Person, J=Developer, K=Logged Date, L=Target Date,
-        # M=Priority, N=Status, O=Remark, P=Remark, Q=IF Duplicate
-        if not r.get('A', '').strip():
+        if not str(r.get(cmap.get('actionId', 'A'), '')).strip():
             continue
-        act = {
-            'actionId':      r.get('A', '').strip(),
-            'module':        norm_module(r.get('B', '')),
-            'reqId':         r.get('C', '').strip(),
-            'reqDescription': r.get('D', '').strip(),
-            'content':       r.get('E', '').strip(),
-            'followUp':      r.get('F', '').strip(),
-            'owner':         r.get('G', '').strip(),
-            'department':    r.get('H', '').strip(),
-            'contact':       r.get('I', '').strip(),
-            'developer':     r.get('J', '').strip(),
-            'loggedDate':    excel_date(r.get('K', '')),
-            'targetDate':    excel_date(r.get('L', '')),
-            'priority':      r.get('M', '').strip(),
-            'status':        r.get('N', '').strip(),
-            'remark':        r.get('O', '').strip(),
-            'remark2':       r.get('P', '').strip(),
-            'duplicate':     r.get('Q', '').strip(),
-        }
+        act = _row_to_dict(r, cmap)
+        act['module'] = norm_module(act.get('module', ''))
         actions.append(act)
     return actions
 
