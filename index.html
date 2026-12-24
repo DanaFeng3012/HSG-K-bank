@@ -4314,47 +4314,66 @@ function renderStatusOverview() {
   if (!rq.length) {
     tblA.innerHTML = EMPTY;
   } else {
-    const T = rq.reduce((t, r) => {
-      t.total += num(r.total); t.gap += num(r.gap); t.pendingAction += num(r.pendingAction);
-      t.cancel += num(r.cancel); t.pendingSA += num(r.pendingSA); t.solution += num(r.solution);
-      return t;
-    }, { total: 0, gap: 0, pendingAction: 0, cancel: 0, pendingSA: 0, solution: 0 });
-    const stageSum = T.pendingAction + T.cancel + T.pendingSA + T.solution;
+    /* 阶段列全部由 GAP 清单的 Status 实时统计（不再取原表汇总值） */
+    const gapsByMod = {};
+    REQ.gaps.forEach(g => {
+      const m = g.module || "未填模块";
+      (gapsByMod[m] = gapsByMod[m] || []).push(g);
+    });
+    const stageOfStatus = s => {
+      const t = String(s || "");
+      if (/待行方确认方案/.test(t)) return "confirm";
+      if (/无需改造|重复需求/.test(t)) return "nochange";
+      if (/设计/.test(t)) return "design";
+      return "clarify";   // 待分析 / 需与行方沟通需求细节 / 待行方提供材料
+    };
+    const rowsA = rq.map(r => {
+      const m = r.module || r.moduleCn;
+      const gs = gapsByMod[m] || [];
+      const c = { clarify: 0, nochange: 0, design: 0, confirm: 0 };
+      gs.forEach(g => { c[stageOfStatus(g.status)]++; });
+      return { m, moduleCn: r.moduleCn, total: num(r.total), gap: gs.length, ...c };
+    });
+    const T = rowsA.reduce((t, r) => ({
+      total: t.total + r.total, gap: t.gap + r.gap,
+      clarify: t.clarify + r.clarify, nochange: t.nochange + r.nochange,
+      design: t.design + r.design, confirm: t.confirm + r.confirm,
+    }), { total: 0, gap: 0, clarify: 0, nochange: 0, design: 0, confirm: 0 });
 
     const sumA = `<div class="so-summary">
         <span class="so-item major">全量需求项<b>${T.total}</b></span>
         <span class="so-item major">GAP 项<b>${T.gap}<em>占 ${pct(T.gap, T.total)}%</em></b></span>
-        <span class="so-item"><i class="dot" style="background:${SO_COLORS.pendingAction}"></i>待与行方澄清<b>${T.pendingAction}</b><em>${pct(T.pendingAction, stageSum)}%</em></span>
-        <span class="so-item"><i class="dot" style="background:${SO_COLORS.cancel}"></i>取消/重复<b>${T.cancel}</b><em>${pct(T.cancel, stageSum)}%</em></span>
-        <span class="so-item"><i class="dot" style="background:${SO_COLORS.pendingSA}"></i>待设计<b>${T.pendingSA}</b><em>${pct(T.pendingSA, stageSum)}%</em></span>
-        <span class="so-item"><i class="dot" style="background:${SO_COLORS.solution}"></i>已完成<b>${T.solution}</b><em>${pct(T.solution, stageSum)}%</em></span>
+        <span class="so-item"><i class="dot" style="background:${SO_COLORS.pendingAction}"></i>待澄清<b>${T.clarify}</b><em>${pct(T.clarify, T.gap)}%</em></span>
+        <span class="so-item"><i class="dot" style="background:${SO_COLORS.cancel}"></i>无需改造/重复<b>${T.nochange}</b><em>${pct(T.nochange, T.gap)}%</em></span>
+        <span class="so-item"><i class="dot" style="background:${SO_COLORS.pendingSA}"></i>待设计<b>${T.design}</b><em>${pct(T.design, T.gap)}%</em></span>
+        <span class="so-item"><i class="dot" style="background:${SO_COLORS.solution}"></i>待行方确认方案<b>${T.confirm}</b><em>${pct(T.confirm, T.gap)}%</em></span>
       </div>`;
 
     const heat = (v, max) => !v ? "zero" : (v / max >= .66 ? "heat3" : v / max >= .33 ? "heat2" : "heat1");
-    const maxOf = k => Math.max(1, ...rq.map(r => num(r[k])));
-    const mGap = maxOf("gap"), mPA = maxOf("pendingAction"), mCA = maxOf("cancel"),
-          mPS = maxOf("pendingSA"), mSO = maxOf("solution");
+    const maxOf = k => Math.max(1, ...rowsA.map(r => r[k]));
+    const mGap = maxOf("gap"), mCl = maxOf("clarify"), mNo = maxOf("nochange"),
+          mDe = maxOf("design"), mCo = maxOf("confirm");
     const cellT = (v, max) => `<td class="${heat(v, max)}">${v || "—"}</td>`;
 
     tblA.innerHTML = sumA + `<table class="dash-table so-table">
       <thead><tr><th>Module</th><th>总需求项</th><th>GAP 项</th>
         <th><i class="dot" style="background:${SO_COLORS.pendingAction}"></i>待澄清</th>
-        <th><i class="dot" style="background:${SO_COLORS.cancel}"></i>取消/重复</th>
+        <th><i class="dot" style="background:${SO_COLORS.cancel}"></i>无需改造/重复</th>
         <th><i class="dot" style="background:${SO_COLORS.pendingSA}"></i>待设计</th>
-        <th><i class="dot" style="background:${SO_COLORS.solution}"></i>已完成</th>
+        <th><i class="dot" style="background:${SO_COLORS.solution}"></i>待行方确认方案</th>
         <th>GAP 占比</th><th>完成率</th></tr></thead>
-      <tbody>${rq.map(r => `<tr>
-        <td title="${esc(r.moduleCn || r.module)}">${esc(r.module || r.moduleCn)}</td>
-        <td><b>${num(r.total)}</b></td>
-        ${cellT(num(r.gap), mGap)}${cellT(num(r.pendingAction), mPA)}${cellT(num(r.cancel), mCA)}
-        ${cellT(num(r.pendingSA), mPS)}${cellT(num(r.solution), mSO)}
-        <td>${pct(num(r.gap), num(r.total))}%</td>
-        <td>${pct(num(r.solution), num(r.gap))}%</td></tr>`).join("")}
+      <tbody>${rowsA.map(r => `<tr>
+        <td title="${esc(r.moduleCn || r.m)}">${esc(r.m)}</td>
+        <td><b>${r.total}</b></td>
+        ${cellT(r.gap, mGap)}${cellT(r.clarify, mCl)}${cellT(r.nochange, mNo)}
+        ${cellT(r.design, mDe)}${cellT(r.confirm, mCo)}
+        <td>${pct(r.gap, r.total)}%</td>
+        <td>${pct(r.confirm, r.gap)}%</td></tr>`).join("")}
         <tr class="total"><td>总计</td><td>${T.total}</td><td>${T.gap}</td>
-          <td>${T.pendingAction}</td><td>${T.cancel}</td><td>${T.pendingSA}</td><td>${T.solution}</td>
-          <td>${pct(T.gap, T.total)}%</td><td>${pct(T.solution, T.gap)}%</td></tr>
+          <td>${T.clarify}</td><td>${T.nochange}</td><td>${T.design}</td><td>${T.confirm}</td>
+          <td>${pct(T.gap, T.total)}%</td><td>${pct(T.confirm, T.gap)}%</td></tr>
       </tbody></table>
-      <div class="so-chart-note">数据源：Excel「Status Overview」需求项统计表${STATUS_OV.requirement.date ? " · " + esc(STATUS_OV.requirement.date) : ""}</div>`;
+      <div class="so-chart-note">阶段列按 GAP 清单 Status 实时统计；总需求项取 Excel「Status Overview」原表</div>`;
   }
 
   /* ---------- 二、功能清单覆盖 ---------- */
@@ -4368,9 +4387,10 @@ function renderStatusOverview() {
       return t;
     }, { total: 0, supported: 0, customization: 0, pendingBank: 0, dropped: 0 });
 
+    const doneOf = r => num(r.supported) + num(r.customization) + num(r.dropped);
     const sumB = `<div class="so-summary">
         <span class="so-item major">功能清单项<b>${F.total}</b></span>
-        <span class="so-item major">覆盖率<b>${pct(F.supported + F.customization, F.total)}%<em>支持+客制化</em></b></span>
+        <span class="so-item major">完成率<b>${pct(doneOf(F), F.total)}%<em>支持+客制化+放弃</em></b></span>
         <span class="so-item"><i class="dot" style="background:${SO_COLORS.supported}"></i>Supported<b>${F.supported}</b><em>${pct(F.supported, F.total)}%</em></span>
         <span class="so-item"><i class="dot" style="background:${SO_COLORS.customization}"></i>Customization<b>${F.customization}</b><em>${pct(F.customization, F.total)}%</em></span>
         <span class="so-item"><i class="dot" style="background:${SO_COLORS.pendingBank}"></i>Pending Bank<b>${F.pendingBank}</b><em>${pct(F.pendingBank, F.total)}%</em></span>
@@ -4389,18 +4409,17 @@ function renderStatusOverview() {
         <th><i class="dot" style="background:${SO_COLORS.customization}"></i>Customization</th>
         <th><i class="dot" style="background:${SO_COLORS.pendingBank}"></i>Pending Bank</th>
         <th><i class="dot" style="background:${SO_COLORS.dropped}"></i>Dropped</th>
-        <th>覆盖率</th></tr></thead>
+        <th>完成率</th></tr></thead>
       <tbody>${fs.map(r => `<tr>
         <td>${esc(r.module || r.moduleCn)}</td>
         <td><b>${num(r.total)}</b></td>
         ${cellT(num(r.supported), mSup)}${cellT(num(r.customization), mCus)}
         ${cellT(num(r.pendingBank), mPen)}${cellT(num(r.dropped), mDro)}
-        <td>${pct(num(r.supported) + num(r.customization), num(r.total))}%</td></tr>`).join("")}
+        <td>${pct(doneOf(r), num(r.total))}%</td></tr>`).join("")}
         <tr class="total"><td>总计</td><td>${F.total}</td>
           <td>${F.supported}</td><td>${F.customization}</td><td>${F.pendingBank}</td><td>${F.dropped}</td>
-          <td>${pct(F.supported + F.customization, F.total)}%</td></tr>
-      </tbody></table>
-      <div class="so-chart-note">数据源：Excel「Status Overview」功能清单覆盖表${STATUS_OV.functional.date ? " · " + esc(STATUS_OV.functional.date) : ""}</div>`;
+          <td>${pct(doneOf(F), F.total)}%</td></tr></tbody></table>
+      <div class="so-chart-note">完成率 =（Supported + Customization + Dropped）÷ 功能清单项</div>`;
   }
 }
 
