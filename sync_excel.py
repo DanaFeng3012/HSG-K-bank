@@ -10,10 +10,11 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 
 # ============ 配置 ============
-EXCEL_PATH = '/Users/danafeng/Desktop/HSG/K Bank/【HSG】KBank GAP 差异需求文档_20261223_cleaned.xlsx'
+EXCEL_PATH = '/Users/danafeng/Desktop/HSG/K Bank/【HSG】KBank GAP 差异需求文档_20261224_cleaned.xlsx'
 API_BASE = "https://hisun--k-bank-default-rtdb.asia-southeast1.firebasedatabase.app"
 GAPS_URL = f"{API_BASE}/kbank-gaps.json"
 ACTIONS_URL = f"{API_BASE}/kbank-actions.json"
+STATUS_URL = f"{API_BASE}/kbank-status.json"
 
 ns = {'main': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
 
@@ -107,7 +108,7 @@ def parse_xlsx(path):
         result = {}
         for s in sheets:
             name = s.get('name')
-            if name not in ['Gap Requirement List', 'Gap Action item']:
+            if name not in ['Gap Requirement List', 'Gap Action item', 'Status Overview']:
                 continue
             rid = s.get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id')
             target = rid_to_target[rid]
@@ -198,6 +199,87 @@ def parse_actions(rows):
         actions.append(act)
     return actions
 
+# ============ Status Overview 两张汇总表解析 ============
+# 中文模块名 → 看板统一英文名（与其余模块保持一致）
+SO_MODULE_MAP = {
+    '存款': 'Deposit', '外汇': 'FX', '外汇报表': 'FX Report', '客户信息': 'CIF',
+    '总账': 'General Ledger', '信贷额度抵押': 'Credit &Collateral', '公共': 'Common',
+    '支付': 'Payment', '资金': 'Treasury&MM', '贸融': 'Trade Finance',
+    '贸易融资': 'Trade Finance', '债券': 'Bond',
+    'CIF': 'CIF', 'Common': 'Common', 'Credit': 'Credit &Collateral',
+    'Deposit': 'Deposit', 'FX': 'FX', 'GL': 'General Ledger',
+    'FX Report': 'FX Report', 'Payment': 'Payment',
+}
+
+# 第一张表列位：B=模块 C=总需求项 D=GAP项 E=待澄清 F=取消/重复 G=待设计 H=已完成 I=已完GAP文档
+SO_REQ_COLS = {
+    'total': 'C', 'gap': 'D', 'pendingAction': 'E', 'cancel': 'F',
+    'pendingSA': 'G', 'solution': 'H', 'gapDoc': 'I',
+}
+# 第二张表列位：B=模块 C=Total Items D=Supported E=Customization F=Pending Bank G=Dropped
+SO_FS_COLS = {
+    'total': 'C', 'supported': 'D', 'customization': 'E',
+    'pendingBank': 'F', 'dropped': 'G',
+}
+
+
+def _so_num(v):
+    s = str(v or '').strip().replace(',', '')
+    try:
+        return int(float(s))
+    except (ValueError, TypeError):
+        return 0
+
+
+def parse_status_overview(rows, updated_at):
+    """从 Status Overview sheet 抽出两张汇总表（按表头定位，不依赖固定行号）"""
+    req_rows, fs_rows = [], []
+    mode = None
+    fs_date = ''
+    last_date = ''
+
+    for r in rows:
+        joined = ' '.join(str(v) for v in r.values())
+        if '总需求项' in joined:
+            mode = 'req'
+            continue
+        if 'Total Items' in joined:
+            mode = 'fs'
+            fs_date = last_date
+            continue
+        if mode is None:
+            continue
+
+        name = str(r.get('B', '')).strip()
+        if not name:
+            continue
+        # 表格之间的日期单元格（Excel 序列号）→ 记为下一张表的统计日期
+        if re.fullmatch(r'\d{5}', name):
+            last_date = excel_date(name)
+            continue
+        module = SO_MODULE_MAP.get(name, name)
+
+        if mode == 'req':
+            # 表一 8 列结构，缺列视为 0；全 0 行（如贸融空行）跳过
+            item = {'module': module, 'moduleCn': name}
+            for k, col in SO_REQ_COLS.items():
+                item[k] = _so_num(r.get(col, ''))
+            if item['total'] or item['gap']:
+                req_rows.append(item)
+        else:
+            item = {'module': module, 'moduleCn': name}
+            for k, col in SO_FS_COLS.items():
+                item[k] = _so_num(r.get(col, ''))
+            if item['total']:
+                fs_rows.append(item)
+
+    return {
+        'updatedAt': updated_at,
+        'requirement': {'rows': req_rows},
+        'functional': {'date': fs_date, 'rows': fs_rows},
+    }
+
+
 # ============ 主流程 ============
 def main():
     print(f'📂 解析 Excel: {EXCEL_PATH}')
@@ -224,7 +306,22 @@ def main():
     for m, c in sorted(mods2.items(), key=lambda x: -x[1]):
         print(f'   {m}: {c}')
 
-    # 3. 对比云端（只看条数/模块）
+    # 3. Status Overview 两张汇总表
+    so_rows = sheets.get('Status Overview', [])
+    status_ov = parse_status_overview(so_rows, datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.000Z'))
+    rq_n = len(status_ov['requirement']['rows'])
+    fs_n = len(status_ov['functional']['rows'])
+    print(f'\n📊 Status Overview → 需求项全貌 {rq_n} 个模块 / 功能清单覆盖 {fs_n} 个模块')
+    for r in status_ov['requirement']['rows']:
+        print(f"   {r['module']}: 需求 {r['total']} · GAP {r['gap']} · 待澄清 {r['pendingAction']} "
+              f"· 取消 {r['cancel']} · 待设计 {r['pendingSA']} · 已完成 {r['solution']}")
+    if fs_n:
+        print(f"   （功能清单统计日期：{status_ov['functional'].get('date') or '—'}）")
+        for r in status_ov['functional']['rows']:
+            print(f"   {r['module']}: {r['total']} · Supported {r['supported']} "
+                  f"· 客制化 {r['customization']} · 待行方 {r['pendingBank']} · Dropped {r['dropped']}")
+
+    # 4. 对比云端（只看条数/模块）
     print(f'\n🔍 对比云端数据...')
     for name, url, local_count in [
         ('kbank-gaps', GAPS_URL, len(gaps)),
@@ -264,6 +361,7 @@ def main():
     print(f'\n🚀  将推送:')
     print(f'   GAP: {len(gap_obj)} 条 → {GAPS_URL}')
     print(f'   Action: {len(action_obj)} 条 → {ACTIONS_URL}')
+    print(f'   Status Overview: 需求项 {rq_n} 行 / 功能清单 {fs_n} 行 → {STATUS_URL}')
 
     # 先预览第一条 GAP 和 Action
     first_gap = gaps[0] if gaps else {}
@@ -280,11 +378,13 @@ def main():
     for name, url, obj in [
         ('GAP', GAPS_URL, gap_obj),
         ('Action', ACTIONS_URL, action_obj),
+        ('Status Overview', STATUS_URL, status_ov),
     ]:
         try:
             status = fb_put(url, obj)
             if status == 200:
-                print(f'   ✅ {name}: 推送成功 ({len(obj)} 条)')
+                cnt = len(obj) if isinstance(obj, dict) and 'rows' not in obj else '汇总表'
+                print(f'   ✅ {name}: 推送成功 ({cnt})')
             else:
                 print(f'   ❌ {name}: HTTP {status}')
         except urllib.error.HTTPError as e:

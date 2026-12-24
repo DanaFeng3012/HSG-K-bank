@@ -505,10 +505,22 @@
   .dash-table tr.total td { background: #fcfcfd; color: #101828; font-weight: 650; border-top: 1px solid #eaecf0; }
   .dash-table td.zero { color: #d0d5dd; }
 
+  /* 需求项全貌 / 功能清单覆盖：左饼图 + 右表格 */
+  .so-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .so-layout .pie-wrap { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .so-layout .pie-legend { width: 100%; }
+  .so-chart-note { color: #98a2b3; font-size: 10.5px; line-height: 1.5; margin-top: 10px; }
+  .so-sum { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 11px; padding-top: 10px; border-top: 1px dashed #e9ecf2; }
+  .so-sum div { font-size: 11px; color: #98a2b3; }
+  .so-sum b { display: block; color: #101828; font-size: 17px; font-weight: 650; letter-spacing: -.02em; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .so-sum b em { font-style: normal; font-size: 10.5px; color: #98a2b3; font-weight: 500; margin-left: 4px; }
+  .so-table { min-width: 640px; }
+
   @media (max-width: 860px) {
     .dash-card.span8, .dash-card.span7, .dash-card.span5, .dash-card.span4 { grid-column: span 12; }
     .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stack-row .s-label { flex-basis: 96px; }
+    .so-layout { grid-template-columns: 1fr; }
   }
 
   @media print {
@@ -649,6 +661,25 @@
       <button class="btn ghost" id="dash-print">导出 PDF</button>
     </div>
     <div class="dash-kpis" id="dash-kpis"></div>
+
+    <!-- 需求项全貌 + 功能清单覆盖（读 Status Overview 原表两张表） -->
+    <div class="dash-grid" style="margin-bottom:14px">
+      <div class="dash-card span12">
+        <h3>需求项全貌 <span class="dash-note">Status Overview · 总需求项 → GAP 项 → 处理阶段</span></h3>
+        <div class="so-layout">
+          <div id="dash-so-pie"></div>
+          <div class="dash-scroll" id="dash-so-table"></div>
+        </div>
+      </div>
+      <div class="dash-card span12">
+        <h3>功能清单覆盖情况 <span class="dash-note">Functional Spec · 按模块统计覆盖状态</span></h3>
+        <div class="so-layout">
+          <div id="dash-fs-pie"></div>
+          <div class="dash-scroll" id="dash-fs-table"></div>
+        </div>
+      </div>
+    </div>
+
     <div class="dash-grid">
       <div class="dash-card span4 pie-stack">
         <div class="pie-block">
@@ -919,6 +950,7 @@ const CONFIG = {
   // Firebase 数据路径（两个清单各自独立同步）
   firebaseGapsPath: "kbank-gaps",
   firebaseActionsPath: "kbank-actions",
+  firebaseStatusPath: "kbank-status",
 };
 
 /* ============================================================
@@ -1360,6 +1392,8 @@ let currentView = "dashboard";
 
 /* ---- 差异需求 / Action item 数据容器（必须在首次 render 前初始化） ---- */
 const REQ = { gaps: [], actions: [] };
+/* ---- Status Overview 两张汇总表（需求项全貌 / 功能清单覆盖），来自 Excel 原表 ---- */
+let STATUS_OV = null;
 const REQ_STORAGE = { gaps: "kbank-gaps-v1", actions: "kbank-actions-v1" };
 const _reqLocalWrite = { gaps: false, actions: false };
 const _reqSaveTimer = { gaps: null, actions: null };
@@ -3562,6 +3596,16 @@ async function loadReqData() {
       }
     });
   });
+
+  // Status Overview 两张汇总表（Excel「Status Overview」sheet 同步过来的静态汇总）
+  const soRef = fb.db.ref(CONFIG.firebaseStatusPath);
+  try {
+    const snap = await soRef.once("value");
+    if (snap.val()) { STATUS_OV = snap.val(); render(); }
+  } catch (e) { console.warn("[status] read failed:", e.message); }
+  soRef.on("value", snap => {
+    if (snap.val()) { STATUS_OV = snap.val(); render(); }
+  });
 }
 
 function saveReq(kind) {
@@ -4248,6 +4292,127 @@ const actBucketOf = owner => {
   return "N/A";
 };
 
+/* ===== Status Overview 两张汇总表可视化（需求项全貌 / 功能清单覆盖） ===== */
+const SO_COLORS = {
+  pendingAction: "#f79009",
+  cancel:        "#98a2b3",
+  pendingSA:     "#6172f3",
+  solution:      "#12b76a",
+  supported:     "#12b76a",
+  customization: "#6172f3",
+  pendingBank:   "#f79009",
+  dropped:       "#98a2b3",
+};
+
+function renderStatusOverview() {
+  const pieA = $("#dash-so-pie"), tblA = $("#dash-so-table");
+  const pieB = $("#dash-fs-pie"), tblB = $("#dash-fs-table");
+  if (!pieA || !tblA || !pieB || !tblB) return;
+
+  const EMPTY = `<div class="dash-empty">暂无数据 · 运行 sync_excel.py 同步 Status Overview</div>`;
+  const rq = (STATUS_OV && STATUS_OV.requirement && STATUS_OV.requirement.rows) || [];
+  const fs = (STATUS_OV && STATUS_OV.functional && STATUS_OV.functional.rows) || [];
+  const num = v => Number(v) || 0;
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+
+  /* ---------- 一、需求项全貌 ---------- */
+  if (!rq.length) {
+    pieA.innerHTML = ""; tblA.innerHTML = EMPTY;
+  } else {
+    const T = rq.reduce((t, r) => {
+      t.total += num(r.total); t.gap += num(r.gap); t.pendingAction += num(r.pendingAction);
+      t.cancel += num(r.cancel); t.pendingSA += num(r.pendingSA); t.solution += num(r.solution);
+      return t;
+    }, { total: 0, gap: 0, pendingAction: 0, cancel: 0, pendingSA: 0, solution: 0 });
+    const stageSum = T.pendingAction + T.cancel + T.pendingSA + T.solution;
+
+    pieA.innerHTML = pieHTML([
+      { label: "待与行方澄清", color: SO_COLORS.pendingAction, n: T.pendingAction },
+      { label: "取消/重复/无需改造", color: SO_COLORS.cancel, n: T.cancel },
+      { label: "待设计 Solution", color: SO_COLORS.pendingSA, n: T.pendingSA },
+      { label: "已完成 Solution", color: SO_COLORS.solution, n: T.solution },
+    ]) + `<div class="so-sum">
+        <div>全量需求项<b>${T.total}</b></div>
+        <div>其中 GAP 项<b>${T.gap}<em>${pct(T.gap, T.total)}%</em></b></div>
+      </div>
+      <div class="so-chart-note">饼图为 GAP 项的处理阶段分布（阶段合计 ${stageSum} 项，按原表口径）</div>`;
+
+    const heat = (v, max) => !v ? "zero" : (v / max >= .66 ? "heat3" : v / max >= .33 ? "heat2" : "heat1");
+    const maxOf = k => Math.max(1, ...rq.map(r => num(r[k])));
+    const mGap = maxOf("gap"), mPA = maxOf("pendingAction"), mCA = maxOf("cancel"),
+          mPS = maxOf("pendingSA"), mSO = maxOf("solution");
+    const cellT = (v, max) => `<td class="${heat(v, max)}">${v || "—"}</td>`;
+
+    tblA.innerHTML = `<table class="dash-table so-table">
+      <thead><tr><th>Module</th><th>总需求项</th><th>GAP 项</th>
+        <th><i class="dot" style="background:${SO_COLORS.pendingAction}"></i>待澄清</th>
+        <th><i class="dot" style="background:${SO_COLORS.cancel}"></i>取消/重复</th>
+        <th><i class="dot" style="background:${SO_COLORS.pendingSA}"></i>待设计</th>
+        <th><i class="dot" style="background:${SO_COLORS.solution}"></i>已完成</th>
+        <th>GAP 占比</th><th>完成率</th></tr></thead>
+      <tbody>${rq.map(r => `<tr>
+        <td title="${esc(r.moduleCn || r.module)}">${esc(r.module || r.moduleCn)}</td>
+        <td><b>${num(r.total)}</b></td>
+        ${cellT(num(r.gap), mGap)}${cellT(num(r.pendingAction), mPA)}${cellT(num(r.cancel), mCA)}
+        ${cellT(num(r.pendingSA), mPS)}${cellT(num(r.solution), mSO)}
+        <td>${pct(num(r.gap), num(r.total))}%</td>
+        <td>${pct(num(r.solution), num(r.gap))}%</td></tr>`).join("")}
+        <tr class="total"><td>总计</td><td>${T.total}</td><td>${T.gap}</td>
+          <td>${T.pendingAction}</td><td>${T.cancel}</td><td>${T.pendingSA}</td><td>${T.solution}</td>
+          <td>${pct(T.gap, T.total)}%</td><td>${pct(T.solution, T.gap)}%</td></tr>
+      </tbody></table>
+      <div class="so-chart-note">数据源：Excel「Status Overview」需求项统计表${STATUS_OV.requirement.date ? " · " + esc(STATUS_OV.requirement.date) : ""}</div>`;
+  }
+
+  /* ---------- 二、功能清单覆盖 ---------- */
+  if (!fs.length) {
+    pieB.innerHTML = ""; tblB.innerHTML = EMPTY;
+  } else {
+    const F = fs.reduce((t, r) => {
+      t.total += num(r.total); t.supported += num(r.supported);
+      t.customization += num(r.customization); t.pendingBank += num(r.pendingBank);
+      t.dropped += num(r.dropped);
+      return t;
+    }, { total: 0, supported: 0, customization: 0, pendingBank: 0, dropped: 0 });
+
+    pieB.innerHTML = pieHTML([
+      { label: "Supported（原生支持）", color: SO_COLORS.supported, n: F.supported },
+      { label: "Customization（客制化）", color: SO_COLORS.customization, n: F.customization },
+      { label: "Pending Bank（待行方提供）", color: SO_COLORS.pendingBank, n: F.pendingBank },
+      { label: "Dropped（已放弃）", color: SO_COLORS.dropped, n: F.dropped },
+    ]) + `<div class="so-sum">
+        <div>功能清单项<b>${F.total}</b></div>
+        <div>覆盖率<b>${pct(F.supported + F.customization, F.total)}%<em>支持+客制化</em></b></div>
+      </div>
+      <div class="so-chart-note">覆盖率 =（Supported + Customization）÷ 功能清单项</div>`;
+
+    const heat = (v, max) => !v ? "zero" : (v / max >= .66 ? "heat3" : v / max >= .33 ? "heat2" : "heat1");
+    const maxOf = k => Math.max(1, ...fs.map(r => num(r[k])));
+    const mSup = maxOf("supported"), mCus = maxOf("customization"),
+          mPen = maxOf("pendingBank"), mDro = maxOf("dropped");
+    const cellT = (v, max) => `<td class="${heat(v, max)}">${v || "—"}</td>`;
+
+    tblB.innerHTML = `<table class="dash-table so-table">
+      <thead><tr><th>Module</th><th>Total Items</th>
+        <th><i class="dot" style="background:${SO_COLORS.supported}"></i>Supported</th>
+        <th><i class="dot" style="background:${SO_COLORS.customization}"></i>Customization</th>
+        <th><i class="dot" style="background:${SO_COLORS.pendingBank}"></i>Pending Bank</th>
+        <th><i class="dot" style="background:${SO_COLORS.dropped}"></i>Dropped</th>
+        <th>覆盖率</th></tr></thead>
+      <tbody>${fs.map(r => `<tr>
+        <td>${esc(r.module || r.moduleCn)}</td>
+        <td><b>${num(r.total)}</b></td>
+        ${cellT(num(r.supported), mSup)}${cellT(num(r.customization), mCus)}
+        ${cellT(num(r.pendingBank), mPen)}${cellT(num(r.dropped), mDro)}
+        <td>${pct(num(r.supported) + num(r.customization), num(r.total))}%</td></tr>`).join("")}
+        <tr class="total"><td>总计</td><td>${F.total}</td>
+          <td>${F.supported}</td><td>${F.customization}</td><td>${F.pendingBank}</td><td>${F.dropped}</td>
+          <td>${pct(F.supported + F.customization, F.total)}%</td></tr>
+      </tbody></table>
+      <div class="so-chart-note">数据源：Excel「Status Overview」功能清单覆盖表${STATUS_OV.functional.date ? " · " + esc(STATUS_OV.functional.date) : ""}</div>`;
+  }
+}
+
 function renderDashboard() {
   const kpiHost = $("#dash-kpis");
   if (!kpiHost) return;
@@ -4271,6 +4436,8 @@ function renderDashboard() {
     <div class="k-label">${esc(k.label)}</div>
     <div class="k-value">${esc(k.value)}</div>
     <div class="k-sub">${k.subHTML || esc(k.sub)}</div></div>`).join("");
+
+  renderStatusOverview();
 
   // 模块并集，按 Gap 数降序
   const modules = Array.from(new Set(
