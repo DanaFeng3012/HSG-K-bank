@@ -335,6 +335,35 @@ def parse_status_overview(rows, updated_at):
     }
 
 
+def week_friday(d=None):
+    """本周五（周一为一周起点），周环比以周五版本为基准"""
+    d = d or datetime.now().date()
+    return d + timedelta(days=(4 - d.weekday()) % 7)
+
+
+def build_snapshot(gaps, actions, date_str):
+    """按 GAP/Action 当前状态生成一条周快照"""
+    solution_keys = ('行方已确认方案', '待行方确认方案', '方案已内部确认')
+    sol = sum(1 for g in gaps if any(k in str(g.get('status') or '') for k in solution_keys))
+    todo = sum(1 for g in gaps if '待分析' in str(g.get('status') or ''))
+    closed = sum(1 for a in actions if 'closed' in str(a.get('status') or '').lower())
+    kb = hsg = 0
+    for a in actions:
+        if 'closed' in str(a.get('status') or '').lower():
+            continue
+        o = str(a.get('owner') or '').strip().lower().replace(' ', '')
+        if 'kbank' in o:
+            kb += 1
+        elif 'hsg' in o:
+            hsg += 1
+    dated = sum(1 for a in actions if str(a.get('loggedDate') or '').strip())
+    return {
+        'date': date_str, 'gaps': len(gaps), 'sol': sol, 'todo': todo,
+        'ai': len(actions), 'closed': closed, 'open': len(actions) - closed,
+        'kb': kb, 'hsg': hsg, 'dated': dated, 'source': 'excel-sync',
+    }
+
+
 # ============ 主流程 ============
 def main():
     print(f'📂 解析 Excel: {EXCEL_PATH}')
@@ -448,6 +477,16 @@ def main():
                 print('      👉 请检查 Firebase 规则: Realtime Database → Rules → {"read": true, "write": true}')
         except Exception as e:
             print(f'   ❌ {name}: {e}')
+
+    # 7. 周环比快照（以本周五为基准，同周多次同步覆盖，取最后一次）
+    try:
+        wk = week_friday().isoformat()
+        snap = build_snapshot(gaps, actions, wk)
+        st = fb_put(f"{API_BASE}/kbank-snapshots/{wk}.json", snap)
+        print(f"   🗓️  周快照 {wk}（周五基准）HTTP {st} · GAP {snap['gaps']} · "
+              f"Action {snap['ai']} · 已关闭 {snap['closed']} · Solution {snap['sol']}")
+    except Exception as e:
+        print(f"   ⚠️  周快照写入失败: {e}")
 
     print(f'\n🎉 完成！')
 

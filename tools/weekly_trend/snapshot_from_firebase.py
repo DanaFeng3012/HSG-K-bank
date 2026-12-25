@@ -94,21 +94,37 @@ def build_snapshot(date_str):
     }
 
 
+def week_friday(d=None):
+    """取所在周的周五（周一为一周起点）。周五当天及之前 → 本周五；周六日 → 下周不跨，仍取本周五。"""
+    d = d or dt.date.today()
+    return d + dt.timedelta(days=(4 - d.weekday()) % 7)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--date", default=dt.date.today().isoformat())
+    ap.add_argument("--date", default=None,
+                    help="指定日期；缺省取本周周五（周五基准口径）")
+    ap.add_argument("--raw-date", action="store_true",
+                    help="按传入/当天日期原样写入，不归到周五")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    snap = build_snapshot(args.date)
+    if args.date:
+        base = dt.date.fromisoformat(args.date)
+    else:
+        base = dt.date.today()
+    date_str = base.isoformat() if args.raw_date else week_friday(base).isoformat()
+
+    snap = build_snapshot(date_str)
     print(json.dumps(snap, ensure_ascii=False, indent=2))
+    print(f"口径：以 {date_str}（本周五）为基准")
 
     if args.dry_run:
         print("（dry-run，未写入）")
         return 0
 
-    status = fb_put(f"kbank-snapshots/{args.date}", snap)
-    print(f"✅ 已写入 kbank-snapshots/{args.date}（HTTP {status}）")
+    status = fb_put(f"kbank-snapshots/{date_str}", snap)
+    print(f"✅ 已写入 kbank-snapshots/{date_str}（HTTP {status}）")
     return 0
 
 
