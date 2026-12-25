@@ -2369,6 +2369,20 @@ function trWeekEnd(dateStr) {
   d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
   return d.toISOString().slice(0, 10);
 }
+// 只取最近 n 周（锚定最新快照所在周的周五），缺失周补 0，保证周轴连续
+function trRecentWeeks(bars, anchor, n) {
+  const map = new Map((bars || []).map(b => [b.week, b]));
+  const out = [];
+  const end = new Date(anchor);
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(end);
+    d.setDate(d.getDate() - 7 * i);
+    const key = d.toISOString().slice(0, 10);
+    const b = map.get(key) || { kbank: 0, hsg: 0, na: 0 };
+    out.push({ week: key, kbank: b.kbank || 0, hsg: b.hsg || 0, na: b.na || 0 });
+  }
+  return out;
+}
 function trSumWeeks(from, to) {
   const out = { kbank: 0, hsg: 0, na: 0 };
   (TREND_DATA.weeklyNew || []).forEach(w => {
@@ -2509,6 +2523,7 @@ function renderDashTrend() {
   const latest = snaps[snaps.length - 1] || null;
   const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
   const weekStart = latest ? trWeekEnd(latest.date) : null;
+  const shownWeeks = latest ? trRecentWeeks(bars, weekStart, 3) : bars;
   const wNew = bars.filter(w => w.week === weekStart)
     .reduce((a, w) => ({ kbank: a.kbank + w.kbank, hsg: a.hsg + w.hsg, na: a.na + w.na }), { kbank: 0, hsg: 0, na: 0 });
 
@@ -2524,7 +2539,7 @@ function renderDashTrend() {
     `<div class="dash-trkpi"><div class="l">${esc(k.l)}</div><div class="v">${esc(k.v)}</div><div class="n">${esc(k.n)}</div></div>`).join("");
 
   weekHost.innerHTML = "";
-  if (bars.length) trStacked(weekHost, bars, { total: "Total ", empty: "No data with Logged Date" });
+  if (shownWeeks.length) trStacked(weekHost, shownWeeks, { total: "Total ", empty: "No data with Logged Date" });
   else weekHost.innerHTML = `<div class="dash-empty">No data with Logged Date</div>`;
   gapHost.innerHTML = ""; aiHost.innerHTML = "";
   if (snaps.length) {
