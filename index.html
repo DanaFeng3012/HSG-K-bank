@@ -804,6 +804,7 @@
             <div id="dash-tr-ai"></div>
           </div>
         </div>
+        <div id="dash-tr-history" style="margin-top:14px"></div>
       </div>
     </div>
 
@@ -2369,6 +2370,11 @@ function trWeekEnd(dateStr) {
   d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
   return d.toISOString().slice(0, 10);
 }
+// 历史窗口：页面只保留最近 6 周，图表最多画 5 周，更早的进列表；更久的历史由云端脚本清理
+const TREND_KEEP_WEEKS = 6;
+const TREND_CHART_WEEKS = 5;
+const trSnapsKeep = snaps => (snaps || []).slice(-TREND_KEEP_WEEKS);
+
 // 只取最近 n 周（锚定最新快照所在周的周五），缺失周补 0，保证周轴连续
 function trRecentWeeks(bars, anchor, n) {
   const map = new Map((bars || []).map(b => [b.week, b]));
@@ -2514,16 +2520,18 @@ const dashGroupLabel = g => DASH_GROUP_EN[g.key] || g.label;
 const dashModName = m => (m === "未填模块" ? "Unassigned" : m);
 
 function renderDashTrend() {
-  const weekHost = $("#dash-tr-week"), gapHost = $("#dash-tr-gap"), aiHost = $("#dash-tr-ai"), kpiBox = $("#dash-tr-kpis");
+  const weekHost = $("#dash-tr-week"), gapHost = $("#dash-tr-gap"), aiHost = $("#dash-tr-ai"), kpiBox = $("#dash-tr-kpis"), histHost = $("#dash-tr-history");
   if (!weekHost || !gapHost || !aiHost) return;
 
-  const snaps = trMergeSnaps(TREND_DATA.snapshots, LIVE_SNAPSHOTS);
+  const snaps = trSnapsKeep(trMergeSnaps(TREND_DATA.snapshots, LIVE_SNAPSHOTS));
   const weekly = trWeeklyFromActions();
   const bars = weekly.length ? weekly : (TREND_DATA.weeklyNew || []);
   const latest = snaps[snaps.length - 1] || null;
   const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
   const weekStart = latest ? trWeekEnd(latest.date) : null;
-  const shownWeeks = latest ? trRecentWeeks(bars, weekStart, 3) : bars;
+  const shownWeeks = latest ? trRecentWeeks(bars, weekStart, TREND_CHART_WEEKS) : bars;
+  const chartSnaps = snaps.slice(-TREND_CHART_WEEKS);
+  const olderSnaps = snaps.slice(0, Math.max(0, snaps.length - TREND_CHART_WEEKS));
   const wNew = bars.filter(w => w.week === weekStart)
     .reduce((a, w) => ({ kbank: a.kbank + w.kbank, hsg: a.hsg + w.hsg, na: a.na + w.na }), { kbank: 0, hsg: 0, na: 0 });
 
@@ -2542,25 +2550,46 @@ function renderDashTrend() {
   if (shownWeeks.length) trStacked(weekHost, shownWeeks, { total: "Total ", empty: "No data with Logged Date" });
   else weekHost.innerHTML = `<div class="dash-empty">No data with Logged Date</div>`;
   gapHost.innerHTML = ""; aiHost.innerHTML = "";
-  if (snaps.length) {
+  if (chartSnaps.length) {
     trLines(gapHost, [
-      { name: "Total GAP", color: "#4f6d8f", values: snaps.map(s => s.gaps) },
-      { name: "Solution Provided", color: "#2f6f5e", values: snaps.map(s => s.sol) },
-      { name: "To Be Analyzed", color: "#b4692a", values: snaps.map(s => s.todo) },
-    ], snaps.map(s => s.date));
+      { name: "Total GAP", color: "#4f6d8f", values: chartSnaps.map(s => s.gaps) },
+      { name: "Solution Provided", color: "#2f6f5e", values: chartSnaps.map(s => s.sol) },
+      { name: "To Be Analyzed", color: "#b4692a", values: chartSnaps.map(s => s.todo) },
+    ], chartSnaps.map(s => s.date));
     trLines(aiHost, [
-      { name: "Total Actions", color: "#cfd9e4", values: snaps.map(s => s.ai) },
-      { name: "Remaining Open", color: "#4f6d8f", values: snaps.map(s => s.open) },
-      { name: "Closed (Cumulative)", color: "#2f6f5e", values: snaps.map(s => s.closed) },
-    ], snaps.map(s => s.date));
+      { name: "Total Actions", color: "#cfd9e4", values: chartSnaps.map(s => s.ai) },
+      { name: "Remaining Open", color: "#4f6d8f", values: chartSnaps.map(s => s.open) },
+      { name: "Closed (Cumulative)", color: "#2f6f5e", values: chartSnaps.map(s => s.closed) },
+    ], chartSnaps.map(s => s.date));
   } else {
     gapHost.innerHTML = `<div class="dash-empty">No snapshot data</div>`;
     aiHost.innerHTML = `<div class="dash-empty">No snapshot data</div>`;
   }
+
+  // 超过 5 周的部分不在图里画，改为列表展示
+  if (histHost) {
+    if (!olderSnaps.length) {
+      histHost.innerHTML = "";
+    } else {
+      const wMap = new Map(bars.map(b => [b.week, b]));
+      const cell = v => `<td>${v == null ? "—" : v}</td>`;
+      histHost.innerHTML = `<div class="dash-scroll"><table class="dash-table">
+        <thead><tr><th>Earlier Weeks</th><th>New KBank</th><th>New HSG</th><th>New N/A</th>
+          <th>Total GAP</th><th>Solution Provided</th><th>To Be Analyzed</th>
+          <th>Total Actions</th><th>Closed</th><th>Remaining</th></tr></thead>
+        <tbody>${olderSnaps.map(s => {
+          const w = wMap.get(trWeekEnd(s.date)) || { kbank: 0, hsg: 0, na: 0 };
+          return `<tr><td>${esc(s.date)}</td>${cell(w.kbank)}${cell(w.hsg)}${cell(w.na)}
+            ${cell(s.gaps)}${cell(s.sol)}${cell(s.todo)}${cell(s.ai)}${cell(s.closed)}${cell(s.open)}</tr>`;
+        }).join("")}</tbody></table></div>
+        <div class="so-chart-note">Weeks beyond the 5-week chart range · only the latest ${TREND_KEEP_WEEKS} weeks are kept, older history is pruned</div>`;
+    }
+  }
 }
 
 function renderTrend() {
-  const snaps = trMergeSnaps(TREND_DATA.snapshots, LIVE_SNAPSHOTS);
+  const snaps = trSnapsKeep(trMergeSnaps(TREND_DATA.snapshots, LIVE_SNAPSHOTS));
+  const chartSnaps = snaps.slice(-TREND_CHART_WEEKS);
   const weekly = trWeeklyFromActions();
   if (weekly.length) TREND_DATA.weeklyNew = weekly;
   if (!snaps.length) {
@@ -2596,17 +2625,17 @@ function renderTrend() {
     (c.flat ? '<span class="tr-chip flat">' + c.chip + "</span>" : (c.chip === "—" ? '<span class="tr-chip">—</span>' : c.chip)) +
     '</div><div class="val">' + c.val + '</div><div class="note">' + c.note + "</div></div>").join("");
 
-  trStacked(document.getElementById("tr-week"), TREND_DATA.weeklyNew || []);
+  trStacked(document.getElementById("tr-week"), trRecentWeeks(TREND_DATA.weeklyNew || [], weekStart, TREND_CHART_WEEKS));
   trLines(document.getElementById("tr-gap"), [
-    { name: "GAP 总数", color: "#4f6d8f", values: snaps.map(s => s.gaps) },
-    { name: "Solution Provided", color: "#2f6f5e", values: snaps.map(s => s.sol) },
-    { name: "待分析", color: "#b4692a", values: snaps.map(s => s.todo) }
-  ], snaps.map(s => s.date));
+    { name: "GAP 总数", color: "#4f6d8f", values: chartSnaps.map(s => s.gaps) },
+    { name: "Solution Provided", color: "#2f6f5e", values: chartSnaps.map(s => s.sol) },
+    { name: "待分析", color: "#b4692a", values: chartSnaps.map(s => s.todo) }
+  ], chartSnaps.map(s => s.date));
   trLines(document.getElementById("tr-ai"), [
-    { name: "Action 总数", color: "#cfd9e4", values: snaps.map(s => s.ai) },
-    { name: "剩余未关闭", color: "#4f6d8f", values: snaps.map(s => s.open) },
-    { name: "累计关闭", color: "#2f6f5e", values: snaps.map(s => s.closed) }
-  ], snaps.map(s => s.date));
+    { name: "Action 总数", color: "#cfd9e4", values: chartSnaps.map(s => s.ai) },
+    { name: "剩余未关闭", color: "#4f6d8f", values: chartSnaps.map(s => s.open) },
+    { name: "累计关闭", color: "#2f6f5e", values: chartSnaps.map(s => s.closed) }
+  ], chartSnaps.map(s => s.date));
 
   trTable("tr-tbl-snap",
     ["快照日期", "GAP 总数", "Solution Provided", "待分析 GAP", "Action 总数", "累计关闭", "剩余未关闭", "剩余-KBank", "剩余-HSG"],

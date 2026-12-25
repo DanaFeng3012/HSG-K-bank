@@ -57,6 +57,22 @@ def fb_get(url):
     with urllib.request.urlopen(req) as r:
         return json.loads(r.read().decode())
 
+def fb_delete(url):
+    req = urllib.request.Request(url, method='DELETE')
+    with urllib.request.urlopen(req) as r:
+        return r.status
+
+def prune_snapshots(keep=6):
+    """云端快照只保留最近 keep 周，更早的删除。"""
+    snaps = fb_get(f"{API_BASE}/kbank-snapshots.json") or {}
+    keys = sorted(snaps)
+    old = keys[:-keep] if len(keys) > keep else []
+    for k in old:
+        st = fb_delete(f"{API_BASE}/kbank-snapshots/{k}.json")
+        print(f"   🧹 清理旧快照 {k}（HTTP {st}）")
+    if not old:
+        print(f"   🧹 快照 {len(keys)} 个，未超过 {keep} 周，无需清理")
+
 # ============ 解析 Excel ============
 def parse_xlsx(path):
     with zipfile.ZipFile(path) as z:
@@ -485,6 +501,7 @@ def main():
         st = fb_put(f"{API_BASE}/kbank-snapshots/{wk}.json", snap)
         print(f"   🗓️  周快照 {wk}（周五基准）HTTP {st} · GAP {snap['gaps']} · "
               f"Action {snap['ai']} · 已关闭 {snap['closed']} · Solution {snap['sol']}")
+        prune_snapshots()
     except Exception as e:
         print(f"   ⚠️  周快照写入失败: {e}")
 

@@ -34,6 +34,33 @@ def fb_put(path, data):
         return r.status
 
 
+KEEP_WEEKS = 6  # 云端只保留最近 6 周快照，更早的清理掉
+
+
+def fb_delete(path):
+    url = f"{API_BASE}/{path}.json"
+    req = urllib.request.Request(url, method="DELETE")
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.status
+
+
+def prune_snapshots(keep=KEEP_WEEKS, dry_run=False):
+    """删除超过 keep 周的旧快照。"""
+    snaps = fb_get("kbank-snapshots") or {}
+    keys = sorted(snaps)
+    old = keys[:-keep] if len(keys) > keep else []
+    if not old:
+        print(f"🧹 快照共 {len(keys)} 个，未超过 {keep} 周，无需清理")
+        return old
+    for k in old:
+        if dry_run:
+            print(f"（dry-run）将删除 kbank-snapshots/{k}")
+        else:
+            st = fb_delete(f"kbank-snapshots/{k}")
+            print(f"🧹 已清理旧快照 kbank-snapshots/{k}（HTTP {st}）")
+    return old
+
+
 def as_list(v):
     if isinstance(v, list):
         return [x for x in v if x]
@@ -107,7 +134,13 @@ def main():
     ap.add_argument("--raw-date", action="store_true",
                     help="按传入/当天日期原样写入，不归到周五")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--prune-only", action="store_true",
+                    help="只清理超过 6 周的旧快照，不写新快照")
     args = ap.parse_args()
+
+    if args.prune_only:
+        prune_snapshots(dry_run=args.dry_run)
+        return 0
 
     if args.date:
         base = dt.date.fromisoformat(args.date)
@@ -125,6 +158,7 @@ def main():
 
     status = fb_put(f"kbank-snapshots/{date_str}", snap)
     print(f"✅ 已写入 kbank-snapshots/{date_str}（HTTP {status}）")
+    prune_snapshots(dry_run=args.dry_run)
     return 0
 
 
