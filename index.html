@@ -563,6 +563,18 @@
     align-items: start; margin-top: 14px; }
   .so-body .pie-wrap { flex-direction: column; align-items: flex-start; gap: 13px; }
   .so-body .pie-legend { width: 100%; }
+  /* 大盘底部：需求进度趋势 */
+  .dash-trkpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .dash-trkpi { background: #f8fafc; border: 1px solid #eceff4; border-radius: 10px; padding: 10px 13px; }
+  .dash-trkpi .l { color: #8a94a6; font-size: 11px; }
+  .dash-trkpi .v { color: #101828; font-size: 22px; font-weight: 700; letter-spacing: -.03em;
+    margin-top: 5px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .dash-trkpi .n { color: #98a2b3; font-size: 10.5px; margin-top: 5px; }
+  .dash-trendgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .tr-box { border: 1px solid #eef1f5; border-radius: 10px; padding: 11px 12px 6px; background: #fff; }
+  .tr-box-t { font-size: 11.5px; color: #475467; font-weight: 600; margin-bottom: 6px; }
+  .tr-box-t em { font-style: normal; color: #b0b7c3; font-weight: 400; font-size: 10px; margin-left: 5px; }
+  @media (max-width: 1180px) { .dash-trendgrid { grid-template-columns: 1fr; } }
 
   @media (max-width: 860px) {
     .dash-card.span8, .dash-card.span7, .dash-card.span5, .dash-card.span4 { grid-column: span 12; }
@@ -837,6 +849,27 @@
       <div class="dash-card span12">
         <h3>Open Action × 模块 × Owner <span class="dash-note">仅统计状态为 Open 的 Action item · 点击卡片跳转筛选</span></h3>
         <div id="dash-actopen"></div>
+      </div>
+    </div>
+
+    <div class="dash-grid" style="margin-bottom:14px">
+      <div class="dash-card span12">
+        <h3>需求进度趋势 <span class="dash-note">周环比 · 云端快照每日自动积累</span></h3>
+        <div id="dash-tr-kpis" class="dash-trkpis"></div>
+        <div class="dash-trendgrid">
+          <div class="tr-box">
+            <div class="tr-box-t">每周新增 Action Item <em>按 Logged Date 归周</em></div>
+            <div id="dash-tr-week"></div>
+          </div>
+          <div class="tr-box">
+            <div class="tr-box-t">GAP 趋势 <em>快照对比</em></div>
+            <div id="dash-tr-gap"></div>
+          </div>
+          <div class="tr-box">
+            <div class="tr-box-t">Action Item 趋势 <em>快照对比</em></div>
+            <div id="dash-tr-ai"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2448,6 +2481,50 @@ function trWeeklyFromActions() {
     if (b === "KBank") k.kbank++; else if (b === "HSG") k.hsg++; else k.na++;
   });
   return Object.values(out).sort((a, b) => a.week.localeCompare(b.week));
+}
+
+function renderDashTrend() {
+  const weekHost = $("#dash-tr-week"), gapHost = $("#dash-tr-gap"), aiHost = $("#dash-tr-ai"), kpiBox = $("#dash-tr-kpis");
+  if (!weekHost || !gapHost || !aiHost) return;
+
+  const snaps = trMergeSnaps(TREND_DATA.snapshots, LIVE_SNAPSHOTS);
+  const weekly = trWeeklyFromActions();
+  const bars = weekly.length ? weekly : (TREND_DATA.weeklyNew || []);
+  const latest = snaps[snaps.length - 1] || null;
+  const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
+  const weekStart = latest ? trMonday(latest.date) : null;
+  const wNew = bars.filter(w => w.week === weekStart)
+    .reduce((a, w) => ({ kbank: a.kbank + w.kbank, hsg: a.hsg + w.hsg, na: a.na + w.na }), { kbank: 0, hsg: 0, na: 0 });
+
+  const kpis = latest ? [
+    { l: "本周新增 Action", v: wNew.kbank + wNew.hsg + wNew.na, n: `KBank ${wNew.kbank} · HSG ${wNew.hsg} · N/A ${wNew.na}` },
+    { l: "较上期关闭", v: prev ? latest.closed - prev.closed : "—", n: prev ? `累计 ${latest.closed}` : "暂无上期快照" },
+    { l: "Solution Provided", v: latest.sol, n: `占 GAP ${Math.round(latest.sol / (latest.gaps || 1) * 100)}%` },
+    { l: "待分析 GAP", v: latest.todo, n: `占 GAP ${Math.round(latest.todo / (latest.gaps || 1) * 100)}%` },
+    { l: "剩余 Action", v: latest.open, n: `KBank ${latest.kb} · HSG ${latest.hsg}` },
+    { l: "最近快照", v: latest.date.slice(5), n: `共 ${snaps.length} 个快照` },
+  ] : [{ l: "暂无快照", v: "—", n: "等待每日自动快照" }];
+  kpiBox.innerHTML = kpis.map(k =>
+    `<div class="dash-trkpi"><div class="l">${esc(k.l)}</div><div class="v">${esc(k.v)}</div><div class="n">${esc(k.n)}</div></div>`).join("");
+
+  weekHost.innerHTML = "";
+  if (bars.length) trStacked(weekHost, bars); else weekHost.innerHTML = `<div class="dash-empty">暂无 Logged Date 数据</div>`;
+  gapHost.innerHTML = ""; aiHost.innerHTML = "";
+  if (snaps.length) {
+    trLines(gapHost, [
+      { name: "GAP 总数", color: "#4f6d8f", values: snaps.map(s => s.gaps) },
+      { name: "Solution Provided", color: "#2f6f5e", values: snaps.map(s => s.sol) },
+      { name: "待分析", color: "#b4692a", values: snaps.map(s => s.todo) },
+    ], snaps.map(s => s.date));
+    trLines(aiHost, [
+      { name: "Action 总数", color: "#cfd9e4", values: snaps.map(s => s.ai) },
+      { name: "剩余未关闭", color: "#4f6d8f", values: snaps.map(s => s.open) },
+      { name: "累计关闭", color: "#2f6f5e", values: snaps.map(s => s.closed) },
+    ], snaps.map(s => s.date));
+  } else {
+    gapHost.innerHTML = `<div class="dash-empty">暂无快照</div>`;
+    aiHost.innerHTML = `<div class="dash-empty">暂无快照</div>`;
+  }
 }
 
 function renderTrend() {
@@ -4784,6 +4861,7 @@ function renderDashboard() {
   const kpiHost = $("#dash-kpis");
   if (!kpiHost) return;
   const gaps = REQ.gaps, acts = REQ.actions;
+  renderDashTrend();
 
   const stage = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
   gaps.forEach(g => { stage[gapStage(g)]++; });
