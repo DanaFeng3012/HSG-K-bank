@@ -520,7 +520,7 @@
   .pie-legend em { font-style: normal; color: #98a2b3; font-size: 10.5px; width: 30px; text-align: right; }
   .dash-kpis:empty { min-height: 86px; }
   .dash-card > div[id^="dash-"]:empty { min-height: 56px; }
-  .dash-card > div[id^="dash-"]:empty::after { content: "加载中…"; font-size: 11.5px; color: #c4cad6; }
+  .dash-card > div[id^="dash-"]:empty::after { content: "Loading…"; font-size: 11.5px; color: #c4cad6; }
   .dash-empty { padding: 34px 10px; text-align: center; color: #98a2b3; font-size: 12px; }
 
   .dash-table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -786,6 +786,27 @@
     </div>
     <div class="dash-kpis" id="dash-kpis"></div>
 
+    <div class="dash-grid" style="margin-bottom:14px">
+      <div class="dash-card span12">
+        <div id="dash-tr-kpis" class="dash-trkpis"></div>
+        <h3>Progress Trend <span class="dash-note">week over week · daily cloud snapshots</span></h3>
+        <div class="dash-trendgrid">
+          <div class="tr-box">
+            <div class="tr-box-t">New Action Items per Week <em>grouped by Logged Date · weeks end Friday</em></div>
+            <div id="dash-tr-week"></div>
+          </div>
+          <div class="tr-box">
+            <div class="tr-box-t">GAP Trend <em>snapshot comparison</em></div>
+            <div id="dash-tr-gap"></div>
+          </div>
+          <div class="tr-box">
+            <div class="tr-box-t">Action Item Trend <em>snapshot comparison</em></div>
+            <div id="dash-tr-ai"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 需求项全貌 + 功能清单覆盖（读 Status Overview 原表两张表） -->
     <div class="dash-grid" style="margin-bottom:14px">
       <div class="dash-card span12">
@@ -849,27 +870,6 @@
       <div class="dash-card span12">
         <h3>Open Actions × Module × Owner <span class="dash-note">Open action items only · click a card to filter</span></h3>
         <div id="dash-actopen"></div>
-      </div>
-    </div>
-
-    <div class="dash-grid" style="margin-bottom:14px">
-      <div class="dash-card span12">
-        <div id="dash-tr-kpis" class="dash-trkpis"></div>
-        <h3>Progress Trend <span class="dash-note">week over week · daily cloud snapshots</span></h3>
-        <div class="dash-trendgrid">
-          <div class="tr-box">
-            <div class="tr-box-t">New Action Items per Week <em>grouped by Logged Date · weeks end Friday</em></div>
-            <div id="dash-tr-week"></div>
-          </div>
-          <div class="tr-box">
-            <div class="tr-box-t">GAP Trend <em>snapshot comparison</em></div>
-            <div id="dash-tr-gap"></div>
-          </div>
-          <div class="tr-box">
-            <div class="tr-box-t">Action Item Trend <em>snapshot comparison</em></div>
-            <div id="dash-tr-ai"></div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
