@@ -407,7 +407,7 @@
   .dash-head h2 { font-size: 17px; font-weight: 650; letter-spacing: -.01em; color: #101828; }
   .dash-head p { color: #98a2b3; font-size: 12px; margin-top: 4px; }
 
-  .dash-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .dash-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
   .dash-kpi { background: #fff; border: 1px solid #e7eaf0; border-radius: 14px;
     padding: 14px 16px 14px; box-shadow: 0 2px 8px rgba(16, 24, 40, .05);
     transition: box-shadow .16s ease, transform .16s ease; }
@@ -2252,7 +2252,7 @@ function renderModules() {
   REQ.actions.forEach(a => touch(a.module).acts.push(a));
 
   const rows = Array.from(map.entries()).map(([m, v]) => {
-    const c = { gTotal: v.gaps.length, signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+    const c = { gTotal: v.gaps.length, signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 };
     v.gaps.forEach(g => { c[gapGroupOf(g)]++; });
     const a = { actTotal: v.acts.length, kbank: 0, hsg: 0, na: 0, closed: 0, open: 0 };
     v.acts.forEach(x => {
@@ -2530,7 +2530,7 @@ function trWeeklyFromActions() {
 }
 
 /* ---- 数据大盘英文文案映射（仅大盘生效，其他 tab 保持原样） ---- */
-const DASH_GROUP_EN = { signed: "Signed-off", pending: "Pending Bank", design: "In Design", nochange: "No Change", clarify: "To Be Analyzed" };
+const DASH_GROUP_EN = { signed: "Signed-off", pending: "Pending Bank", duplicate: "Duplicate", design: "In Design", nochange: "No Change", clarify: "To Be Analyzed" };
 const dashGroupLabel = g => DASH_GROUP_EN[g.key] || g.label;
 const dashModName = m => (m === "未填模块" ? "Unassigned" : m);
 
@@ -4183,6 +4183,7 @@ const displayOwner = o => String(o ?? "").replace(/K\s*Bank/gi, "KBank");
 const GAP_GROUPS = [
   { key: "signed",   label: "已 sign-off",  short: "已 sign-off", color: "#12b76a" },
   { key: "pending",  label: "待确认",        short: "待确认",      color: "#f79009" },
+  { key: "duplicate", label: "重复需求",     short: "重复需求",    color: "#8a92a3" },
   { key: "design",   label: "待设计",        short: "待设计",      color: "#6172f3" },
   { key: "nochange", label: "无需改造",      short: "无需改造",    color: "#98a2b3" },
   { key: "clarify",  label: "待澄清/待分析", short: "待澄清",      color: "#0ba5ec" },
@@ -4191,7 +4192,8 @@ const GAP_GROUPS = [
 function gapGroupOf(g) {
   const s = String(g.status || "");
   if (/行方已确认方案|方案已内部确认|已\s*sign|sign[\s-]?off/i.test(s)) return "signed";
-  if (/待行方确认方案|重复需求/.test(s)) return "pending";
+  if (/重复需求/.test(s)) return "duplicate";
+  if (/待行方确认方案/.test(s)) return "pending";
   if (/设计/.test(s)) return "design";
   if (/无需改造/.test(s)) return "nochange";
   return "clarify";
@@ -4252,7 +4254,7 @@ function renderListStats() {
 
   const gapHost = $("#gap-list-stats");
   if (gapHost) {
-    const c = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+    const c = { signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 };
     gaps.forEach(g => { c[gapGroupOf(g)]++; });
     const pct = n => gaps.length ? Math.round(n / gaps.length * 100) : 0;
     gapHost.innerHTML = [
@@ -4838,7 +4840,7 @@ function renderStatusOverview() {
     const rowsA = rq.map(r => {
       const m = r.module || r.moduleCn;
       const gs = gapsByMod[m] || [];
-      const c = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+      const c = { signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 };
       gs.forEach(g => { c[gapGroupOf(g)]++; });
       return { m, moduleCn: r.moduleCn, total: num(r.total), gap: gs.length, ...c };
     });
@@ -4846,7 +4848,7 @@ function renderStatusOverview() {
       const o = { total: t.total + r.total, gap: t.gap + r.gap };
       GAP_GROUPS.forEach(g => { o[g.key] = (t[g.key] || 0) + (r[g.key] || 0); });
       return o;
-    }, { total: 0, gap: 0, signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 });
+    }, { total: 0, gap: 0, signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 });
 
     const sumA = `<div class="so-summary">
         <span class="so-item major">Total Requirements<b>${T.total}</b></span>
@@ -4940,7 +4942,7 @@ function renderDashboard() {
   const gaps = REQ.gaps, acts = REQ.actions;
   renderDashTrend();
 
-  const stage = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+  const stage = { signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 };
   gaps.forEach(g => { stage[gapStage(g)]++; });
   const openActs = acts.filter(isOpenAction);
   const openBy = { HSG: 0, KBank: 0, "N/A": 0 };
@@ -4952,7 +4954,8 @@ function renderDashboard() {
     { icon: "📋", tint: "#eef1ff", label: "GAP Requirements",     value: gaps.length,         sub: "Total gap requirements" },
     { icon: "🧾", tint: "#fff4e6", label: "Total Action Items",   value: acts.length,         sub: "Total action items" },
     { icon: "⚠️", tint: "#ffeceb", label: "Open Action Items",    value: openActs.length,     subHTML: openSub },
-    { icon: "⏳", tint: "#fff4e6", label: "Pending Confirmation", value: stage.pending || 0,  sub: "Pending Bank confirmation + duplicate requirements" },
+    { icon: "⏳", tint: "#fff4e6", label: "Pending Confirmation", value: stage.pending || 0,  sub: "Status: Pending Bank confirmation only" },
+    { icon: "📑", tint: "#f4f5f7", label: "Duplicate Requirements", value: stage.duplicate || 0, sub: "Status: duplicate requirement" },
     { icon: "✅", tint: "#e8f9f0", label: "Signed-off",           value: stage.signed || 0,   sub: "Solution confirmed by the bank" },
   ].map(k => `<div class="dash-kpi">
     <div class="k-head"><i class="k-ico" style="background:${k.tint}">${k.icon}</i><div class="k-label">${esc(k.label)}</div></div>
@@ -4971,7 +4974,7 @@ function renderDashboard() {
   const ovRows = modules.map(m => {
     const gs = gaps.filter(g => (g.module || "未填模块") === m);
     const as = acts.filter(a => (a.module || "未填模块") === m);
-    const c = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+    const c = { signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 };
     gs.forEach(g => { c[gapGroupOf(g)]++; });
     return { m, actionTotal: as.length, gapTotal: gs.length, ...c };
   });
@@ -4979,7 +4982,7 @@ function renderDashboard() {
     const o = { actionTotal: t.actionTotal + r.actionTotal, gapTotal: t.gapTotal + r.gapTotal };
     GAP_GROUPS.forEach(g => { o[g.key] = (t[g.key] || 0) + (r[g.key] || 0); });
     return o;
-  }, { actionTotal: 0, gapTotal: 0, signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 });
+  }, { actionTotal: 0, gapTotal: 0, signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 });
 
   // 按列最大值着色，让数值分布一眼可读
   const colMax = key => Math.max(1, ...ovRows.map(r => r[key] || 0));
@@ -5058,7 +5061,7 @@ function renderDashboard() {
   ];
   const gapRows = modules.map(m => {
     const gs = gaps.filter(g => (g.module || "未填模块") === m);
-    const c = { signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 };
+    const c = { signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 };
     gs.forEach(g => { c[gapGroupOf(g)]++; });
     return { m, ...c, total: gs.length };
   }).filter(r => r.total > 0);
@@ -5067,7 +5070,7 @@ function renderDashboard() {
     const o = { total: a.total + r.total };
     GAP_GROUPS.forEach(g => { o[g.key] = (a[g.key] || 0) + (r[g.key] || 0); });
     return o;
-  }, { total: 0, signed: 0, pending: 0, design: 0, nochange: 0, clarify: 0 });
+  }, { total: 0, signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 });
 
   const gapCard = (r, isTotal) => `<div class="mod-card clickable${isTotal ? " total" : ""}" data-mod="${esc(isTotal ? "__all__" : r.m)}" title="Click to view the GAP list of this module">
     <div class="mc-name" title="${esc(isTotal ? "All Modules" : dashModName(r.m))}">${esc(isTotal ? "All Modules" : dashModName(r.m))}</div>
