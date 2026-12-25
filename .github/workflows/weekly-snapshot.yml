@@ -1,0 +1,22 @@
+name: Weekly trend snapshot
+
+on:
+  schedule:
+    - cron: '0 1 * * *'      # 每天 09:00 (UTC+8) 写一条当日快照
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Write snapshot to Firebase
+        run: python3 tools/weekly_trend/snapshot_from_firebase.py

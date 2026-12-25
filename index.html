@@ -272,6 +272,35 @@
   .link-danger { color: var(--danger); cursor: pointer; background: none; border: none; font-size: 14px; font-weight: 500; padding: 8px 10px; border-radius: 8px; }
   .link-danger:hover { background: var(--danger-soft); }
 
+  /* ---- trend view ---- */
+  #view-trend .tr-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+  #view-trend .tr-head h2 { font-size: 18px; font-weight: 700; }
+  #view-trend .tr-head p { color: var(--text-soft); font-size: 12.5px; margin-top: 4px; }
+  #view-trend .tr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  #view-trend .tr-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 15px; box-shadow: var(--shadow); }
+  #view-trend .tr-kpi .lab { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-soft); }
+  #view-trend .tr-kpi .val { font-size: 25px; font-weight: 700; letter-spacing: .3px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  #view-trend .tr-kpi .note { font-size: 11.5px; color: var(--text-soft); margin-top: 2px; }
+  #view-trend .tr-chip { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-soft); white-space: nowrap; }
+  #view-trend .tr-chip.up { background: #eefaf4; border-color: #cdeadd; color: #1c7a5a; }
+  #view-trend .tr-chip.down { background: #fff5ec; border-color: #f3ddc8; color: #a55f1c; }
+  #view-trend .tr-chip.flat { background: #f6f7fa; }
+  #view-trend .tr-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 17px; box-shadow: var(--shadow); margin-bottom: 16px; }
+  #view-trend .tr-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  #view-trend .tr-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-soft); margin-bottom: 6px; }
+  #view-trend .tr-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  #view-trend .tr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 980px) { #view-trend .tr-grid { grid-template-columns: 1fr; } }
+  #view-trend .tr-tblwrap { overflow: auto; }
+  #view-trend table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  #view-trend th, #view-trend td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  #view-trend th:first-child, #view-trend td:first-child { text-align: left; }
+  #view-trend thead th { background: #fafbfd; color: var(--text-soft); font-weight: 600; border-bottom: 1px solid var(--border-strong); }
+  #view-trend tbody tr:hover { background: #fafbfd; }
+  #view-trend .tr-note { font-size: 12.5px; color: #5b6472; background: #fbfcfd; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 13px 16px; }
+  #view-trend .tr-note ul { margin: 6px 0 0 18px; }
+  #view-trend .tr-note li { margin: 3px 0; }
+
   /* ---- gantt view ---- */
   #view-gantt { overflow-x: auto; }
   .gantt-wrap { min-width: 1200px; }
@@ -568,6 +597,7 @@
     <div class="tab" data-view="actions">Action item</div>
     <div class="tab" data-view="table">模块总览</div>
     <div class="tab" data-view="gantt">甘特图</div>
+    <div class="tab" data-view="trend">需求进度趋势分析</div>
   </div>
 
   <div class="stats hidden" id="stats"></div>
@@ -671,6 +701,69 @@
   </div>
 
   <!-- ================= 数据大盘 ================= -->
+  <!-- ================= 需求进度趋势分析 ================= -->
+  <div id="view-trend" class="hidden">
+    <div class="tr-head">
+      <div>
+        <h2>需求进度趋势分析</h2>
+        <p id="tr-meta">加载中…</p>
+      </div>
+      <div class="tr-chip" id="tr-coverage">—</div>
+    </div>
+    <div class="tr-kpis" id="tr-kpis"></div>
+
+    <div class="tr-card">
+      <h3>每周新增 Action Item（按 Logged Date，分 HSG / KBank）</h3>
+      <div class="tr-legend">
+        <span><i style="background:#4f6d8f"></i>KBank</span>
+        <span><i style="background:#8aa9c9"></i>HSG</span>
+        <span><i style="background:#cfd9e4"></i>N/A（未指派）</span>
+      </div>
+      <div id="tr-week"></div>
+    </div>
+
+    <div class="tr-grid">
+      <div class="tr-card">
+        <h3>GAP 趋势（快照对比）</h3>
+        <div class="tr-legend">
+          <span><i style="background:#4f6d8f"></i>GAP 总数</span>
+          <span><i style="background:#2f6f5e"></i>Solution Provided</span>
+          <span><i style="background:#b4692a"></i>待分析</span>
+        </div>
+        <div id="tr-gap"></div>
+      </div>
+      <div class="tr-card">
+        <h3>Action Item 趋势（快照对比）</h3>
+        <div class="tr-legend">
+          <span><i style="background:#cfd9e4"></i>Action 总数</span>
+          <span><i style="background:#4f6d8f"></i>剩余未关闭</span>
+          <span><i style="background:#2f6f5e"></i>累计关闭</span>
+        </div>
+        <div id="tr-ai"></div>
+      </div>
+    </div>
+
+    <div class="tr-card">
+      <h3>快照明细</h3>
+      <div class="tr-tblwrap"><table id="tr-tbl-snap"></table></div>
+    </div>
+
+    <div class="tr-card">
+      <h3>区间变化（环比）</h3>
+      <div class="tr-tblwrap"><table id="tr-tbl-delta"></table></div>
+    </div>
+
+    <div class="tr-note">
+      <b>口径说明</b>
+      <ul>
+        <li>GAP 总数：Gap Requirement List 中模块非空的需求行；Solution Provided＝「方案已内部确认」+「待行方确认方案」；待分析＝状态「待分析」。</li>
+        <li>Action Item 剩余＝Status 非 Closed，按 Owner 拆 KBank / HSG；每周新增按 Logged Date 归周，无记录日期者无法归周。</li>
+        <li>Action item 未记录关闭日期，每周关闭量＝相邻快照累计关闭之差；因此需要每周至少保存一个版本快照。</li>
+        <li>数据由 <code>tools/weekly_trend/weekly_snapshot.py</code> 每周自动写入本页，无需手工维护。</li>
+      </ul>
+    </div>
+  </div>
+
   <div id="view-dashboard">
     <div class="dash-head">
       <div>
@@ -1415,6 +1508,7 @@ let currentView = "dashboard";
 const REQ = { gaps: [], actions: [] };
 /* ---- Status Overview 两张汇总表（需求项全貌 / 功能清单覆盖），来自 Excel 原表 ---- */
 let STATUS_OV = null;
+let LIVE_SNAPSHOTS = null;
 const REQ_STORAGE = { gaps: "kbank-gaps-v1", actions: "kbank-actions-v1" };
 const _reqLocalWrite = { gaps: false, actions: false };
 const _reqSaveTimer = { gaps: null, actions: null };
@@ -2207,14 +2301,227 @@ function wireDnD() {
   });
 }
 
+/* TREND_DATA_START */
+const TREND_DATA = {"snapshots": [{"date": "2026-11-25", "gaps": 101, "sol": 3, "todo": 69, "ai": 653, "closed": 567, "open": 86, "kb": 47, "hsg": 39, "dated": 651, "source": "【HSG】KBank GAP 差异需求文档-261125.xlsx"}, {"date": "2026-11-27", "gaps": 101, "sol": 4, "todo": 34, "ai": 653, "closed": 589, "open": 64, "kb": 39, "hsg": 25, "dated": 651, "source": "【HSG】KBank GAP 差异需求文档-261127.xlsx"}, {"date": "2026-12-24", "gaps": 149, "sol": 52, "todo": 49, "ai": 1133, "closed": 1052, "open": 81, "kb": 60, "hsg": 21, "dated": 747, "source": "【HSG】KBank GAP 差异需求文档-1224.xlsx"}, {"date": "2026-12-25", "gaps": 149, "sol": 54, "todo": 49, "ai": 1133, "closed": 1052, "open": 81, "kb": 60, "hsg": 21, "dated": 747, "source": "【HSG】KBank GAP 差异需求文档.xlsx"}], "weeklyNew": [{"week": "2026-11-02", "kbank": 69, "hsg": 37, "na": 84}, {"week": "2026-11-09", "kbank": 23, "hsg": 18, "na": 246}, {"week": "2026-11-16", "kbank": 37, "hsg": 18, "na": 107}, {"week": "2026-11-23", "kbank": 13, "hsg": 0, "na": 0}, {"week": "2026-11-30", "kbank": 10, "hsg": 1, "na": 83}, {"week": "2026-12-07", "kbank": 1, "hsg": 0, "na": 0}], "meta": {"source": "【HSG】KBank GAP 差异需求文档.xlsx", "latest": "2026-12-25", "generated": "2026-12-25 10:44", "snapshotCount": 4, "dated": 747, "aiTotal": 1133, "statusCount": {"待行方确认方案": 54, "待行方提供材料": 3, "重复需求": 8, "需与行方沟通需求细节": 16, "无需改造": 17, "待分析": 49, "需求设计中": 2}}};
+/* TREND_DATA_END */
+
+function trEl(tag, attrs, kids) {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  (kids || []).forEach(c => n.appendChild(c));
+  return n;
+}
+function trLabel(x, y, text, attrs) {
+  const n = trEl("text", Object.assign({ x, y, fill: "#8a92a3", "font-size": 11 }, attrs || {}));
+  n.textContent = text;
+  return n;
+}
+function trBox(w, h) { return trEl("svg", { viewBox: "0 0 " + w + " " + h, width: "100%", height: h, role: "img" }); }
+function trNiceMax(v) {
+  if (!v) return 4;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * p).find(s => s * 4 >= v);
+  return (step || p * 10) * 4;
+}
+function trMd(d) { return String(d).slice(5); }
+function trDays(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
+function trSign(v) { return (v > 0 ? "+" : "") + v; }
+function trChip(v) {
+  const cls = v > 0 ? "up" : v < 0 ? "down" : "flat";
+  return '<span class="tr-chip ' + cls + '">' + trSign(v) + "</span>";
+}
+function trMonday(dateStr) {
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+function trSumWeeks(from, to) {
+  const out = { kbank: 0, hsg: 0, na: 0 };
+  (TREND_DATA.weeklyNew || []).forEach(w => {
+    if (w.week > from && w.week <= to) { out.kbank += w.kbank; out.hsg += w.hsg; out.na += w.na; }
+  });
+  return out;
+}
+function trStacked(host, rows) {
+  host.innerHTML = "";
+  if (!rows.length) { host.innerHTML = '<div style="color:#8a92a3;font-size:13px">暂无带记录日期的新增数据</div>'; return; }
+  const W = 1040, H = 280, pad = { l: 50, r: 14, t: 14, b: 50 };
+  const colors = { kbank: "#4f6d8f", hsg: "#8aa9c9", na: "#cfd9e4" };
+  const max = trNiceMax(Math.max.apply(null, rows.map(r => r.kbank + r.hsg + r.na)));
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const slot = iw / rows.length, bw = slot * 0.6;
+  const s = trBox(W, H);
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + ih - ih * i / 4;
+    s.appendChild(trEl("line", { x1: pad.l, x2: W - pad.r, y1: y, y2: y, stroke: "#eef1f5" }));
+    s.appendChild(trLabel(pad.l - 8, y + 4, Math.round(max * i / 4), { "text-anchor": "end", "font-size": 10 }));
+  }
+  rows.forEach((r, i) => {
+    const cx = pad.l + slot * i + slot / 2;
+    let acc = 0;
+    ["kbank", "hsg", "na"].forEach(k => {
+      const v = r[k];
+      if (!v) return;
+      const h = ih * v / max;
+      const y = pad.t + ih - h - ih * acc / max;
+      const rect = trEl("rect", { x: cx - bw / 2, y: y, width: bw, height: h, fill: colors[k], rx: 2 });
+      const tip = trEl("title", {});
+      tip.textContent = r.week + " " + (k === "kbank" ? "KBank" : k === "hsg" ? "HSG" : "N/A") + "：" + v;
+      rect.appendChild(tip);
+      s.appendChild(rect);
+      acc += v;
+    });
+    s.appendChild(trLabel(cx, pad.t + ih + 17, trMd(r.week), { "text-anchor": "middle", "font-size": 10.5 }));
+    s.appendChild(trLabel(cx, pad.t + ih + 32, "合计 " + (r.kbank + r.hsg + r.na), { "text-anchor": "middle", "font-size": 10.5, fill: "#b3bac6" }));
+  });
+  host.appendChild(s);
+}
+function trLines(host, series, labels, opt) {
+  host.innerHTML = "";
+  const W = 520, H = 270, pad = { l: 44, r: 12, t: 16, b: 44 };
+  const all = series.reduce((a, s2) => a.concat(s2.values), []);
+  const max = trNiceMax(Math.max.apply(null, all));
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = labels.length;
+  const s = trBox(W, H);
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + ih - ih * i / 4;
+    s.appendChild(trEl("line", { x1: pad.l, x2: W - pad.r, y1: y, y2: y, stroke: "#eef1f5" }));
+    s.appendChild(trLabel(pad.l - 8, y + 4, Math.round(max * i / 4), { "text-anchor": "end", "font-size": 10 }));
+  }
+  const xAt = i => pad.l + (n === 1 ? iw / 2 : iw * i / (n - 1));
+  labels.forEach((lb, i) => {
+    if (n > 7 && i % 2) return;
+    s.appendChild(trLabel(xAt(i), pad.t + ih + 17, trMd(lb), { "text-anchor": "middle", "font-size": 10.5 }));
+  });
+  series.forEach(se => {
+    const pts = se.values.map((v, i) => [xAt(i), pad.t + ih - ih * v / max]);
+    if (n > 1) s.appendChild(trEl("polyline", {
+      points: pts.map(p => p.join(",")).join(" "), fill: "none",
+      stroke: se.color, "stroke-width": 2.2, "stroke-linejoin": "round"
+    }));
+    pts.forEach((p, i) => {
+      const c = trEl("circle", { cx: p[0], cy: p[1], r: 3.6, fill: "#fff", stroke: se.color, "stroke-width": 2 });
+      const tip = trEl("title", {});
+      tip.textContent = labels[i] + " " + se.name + "：" + se.values[i];
+      c.appendChild(tip);
+      s.appendChild(c);
+      s.appendChild(trLabel(p[0], p[1] - 9, se.values[i], { "text-anchor": "middle", "font-size": 10, fill: se.color }));
+    });
+  });
+  host.appendChild(s);
+}
+function trTable(id, head, rows) {
+  const t = document.getElementById(id);
+  t.innerHTML = "";
+  const thead = document.createElement("thead");
+  const tr = document.createElement("tr");
+  head.forEach(h => { const th = document.createElement("th"); th.textContent = h; tr.appendChild(th); });
+  thead.appendChild(tr);
+  const tb = document.createElement("tbody");
+  rows.forEach(r => {
+    const row = document.createElement("tr");
+    r.forEach((c, i) => {
+      const cell = document.createElement(i === 0 ? "th" : "td");
+      cell.textContent = c;
+      row.appendChild(cell);
+    });
+    tb.appendChild(row);
+  });
+  t.append(thead, tb);
+}
+function trMergeSnaps(seed, live) {
+  const map = new Map();
+  (seed || []).forEach(s => { if (s && s.date) map.set(s.date, s); });
+  Object.values(live || {}).forEach(s => { if (s && s.date) map.set(s.date, { ...map.get(s.date), ...s }); });
+  return Array.from(map.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
+function trWeeklyFromActions() {
+  const out = {};
+  (REQ.actions || []).forEach(a => {
+    const d = String(a.loggedDate || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    const w = trMonday(d);
+    const b = actBucketOf(a.owner);
+    const k = w in out ? out[w] : (out[w] = { week: w, kbank: 0, hsg: 0, na: 0 });
+    if (b === "KBank") k.kbank++; else if (b === "HSG") k.hsg++; else k.na++;
+  });
+  return Object.values(out).sort((a, b) => a.week.localeCompare(b.week));
+}
+
+function renderTrend() {
+  const snaps = trMergeSnaps(TREND_DATA.snapshots, LIVE_SNAPSHOTS);
+  const weekly = trWeeklyFromActions();
+  if (weekly.length) TREND_DATA.weeklyNew = weekly;
+  if (!snaps.length) {
+    document.getElementById("tr-meta").textContent = "暂无快照数据，请运行 tools/weekly_trend/weekly_snapshot.py";
+    return;
+  }
+  const latest = snaps[snaps.length - 1];
+  const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
+  const weekStart = trMonday(latest.date);
+  const nw = trSumWeeks(weekStart.slice(0, 8) + "01", weekStart);
+  const weekNew = (TREND_DATA.weeklyNew || []).filter(w => w.week === weekStart)
+    .reduce((a, w) => ({ kbank: a.kbank + w.kbank, hsg: a.hsg + w.hsg, na: a.na + w.na }), { kbank: 0, hsg: 0, na: 0 });
+  const weekTotal = weekNew.kbank + weekNew.hsg + weekNew.na;
+  const closedDelta = prev ? latest.closed - prev.closed : null;
+  const meta = TREND_DATA.meta || {};
+  document.getElementById("tr-meta").textContent =
+    "数据来源：" + (LIVE_SNAPSHOTS ? "Firebase 云端快照（每日自动）" : (meta.source || "—")) +
+    "　最近快照：" + latest.date + "　快照数：" + snaps.length;
+  document.getElementById("tr-coverage").textContent =
+    "已填 Logged Date 的 " + (latest.dated || meta.dated || 0) + " / " + (latest.ai || meta.aiTotal || 0) + " 条";
+
+  const cards = [
+    { lab: "本周新增 Action", val: weekTotal, note: "KBank " + weekNew.kbank + " / HSG " + weekNew.hsg + " / N/A " + weekNew.na, chip: weekStart.slice(5) + " 起", flat: true },
+    { lab: "本周关闭 Action", val: closedDelta === null ? "—" : closedDelta, note: prev ? "较 " + trMd(prev.date) + " 快照累计关闭差" : "暂无上期快照", chip: "累计 " + latest.closed, flat: true },
+    { lab: "Solution Provided", val: latest.sol, note: "总 GAP 的 " + Math.round(latest.sol / latest.gaps * 100) + "%", chip: prev ? trChip(latest.sol - prev.sol) : "—" },
+    { lab: "待分析 GAP", val: latest.todo, note: "占 GAP 总数 " + Math.round(latest.todo / latest.gaps * 100) + "%", chip: prev ? trChip(latest.todo - prev.todo) : "—" },
+    { lab: "剩余 Action Item", val: latest.open, note: "KBank " + latest.kb + " / HSG " + latest.hsg, chip: prev ? trChip(latest.open - prev.open) : "—" },
+    { lab: "GAP 总数", val: latest.gaps, note: "Solution " + latest.sol + " / 待分析 " + latest.todo, chip: prev ? trChip(latest.gaps - prev.gaps) : "—" },
+    { lab: "Action Item 总数", val: latest.ai, note: "累计关闭 " + latest.closed, chip: prev ? trChip(latest.ai - prev.ai) : "—" }
+  ];
+  document.getElementById("tr-kpis").innerHTML = cards.map(c =>
+    '<div class="tr-kpi"><div class="lab"><span>' + c.lab + "</span>" +
+    (c.flat ? '<span class="tr-chip flat">' + c.chip + "</span>" : (c.chip === "—" ? '<span class="tr-chip">—</span>' : c.chip)) +
+    '</div><div class="val">' + c.val + '</div><div class="note">' + c.note + "</div></div>").join("");
+
+  trStacked(document.getElementById("tr-week"), TREND_DATA.weeklyNew || []);
+  trLines(document.getElementById("tr-gap"), [
+    { name: "GAP 总数", color: "#4f6d8f", values: snaps.map(s => s.gaps) },
+    { name: "Solution Provided", color: "#2f6f5e", values: snaps.map(s => s.sol) },
+    { name: "待分析", color: "#b4692a", values: snaps.map(s => s.todo) }
+  ], snaps.map(s => s.date));
+  trLines(document.getElementById("tr-ai"), [
+    { name: "Action 总数", color: "#cfd9e4", values: snaps.map(s => s.ai) },
+    { name: "剩余未关闭", color: "#4f6d8f", values: snaps.map(s => s.open) },
+    { name: "累计关闭", color: "#2f6f5e", values: snaps.map(s => s.closed) }
+  ], snaps.map(s => s.date));
+
+  trTable("tr-tbl-snap",
+    ["快照日期", "GAP 总数", "Solution Provided", "待分析 GAP", "Action 总数", "累计关闭", "剩余未关闭", "剩余-KBank", "剩余-HSG"],
+    snaps.map(s => [s.date, s.gaps, s.sol, s.todo, s.ai, s.closed, s.open, s.kb, s.hsg]));
+
+  const deltas = [];
+  for (let i = 1; i < snaps.length; i++) {
+    const a = snaps[i - 1], b = snaps[i];
+    const w = trSumWeeks(a.date, b.date);
+    deltas.push([a.date + " → " + b.date, trDays(a.date, b.date), w.kbank, w.hsg,
+      trSign(b.closed - a.closed), trSign(b.sol - a.sol), trSign(b.todo - a.todo), trSign(b.ai - a.ai)]);
+  }
+  trTable("tr-tbl-delta",
+    ["区间", "天数", "新增 KBank", "新增 HSG", "关闭", "Solution 变化", "待分析变化", "Action 总数变化"], deltas);
+}
+
 function render() {
   try {
-  const VIEWS = ["gaps", "actions", "dashboard", "table", "gantt"];
+  const VIEWS = ["gaps", "actions", "dashboard", "table", "gantt", "trend"];
   if (!VIEWS.includes(currentView)) currentView = "gaps";
   normalizeReqModules();   // 每次渲染前归一模块名，避免 GL / Credit 被拆成两行
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.view === currentView));
   const isReqView = currentView === "gaps" || currentView === "actions" || currentView === "dashboard";
-  const hideChrome = isReqView || currentView === "table";
+  const hideChrome = isReqView || currentView === "table" || currentView === "trend";
   $("#stats").classList.toggle("hidden", hideChrome);
   $("#global-toolbar").classList.toggle("hidden", hideChrome);
   renderStats();
@@ -2223,10 +2530,12 @@ function render() {
   $("#view-gaps").classList.toggle("hidden", currentView !== "gaps");
   $("#view-actions").classList.toggle("hidden", currentView !== "actions");
   $("#view-dashboard").classList.toggle("hidden", currentView !== "dashboard");
+  $("#view-trend").classList.toggle("hidden", currentView !== "trend");
   if (currentView === "table") renderModules();
   else if (currentView === "gantt") renderGantt();
   else if (currentView === "gaps") renderGaps();
   else if (currentView === "actions") renderActions();
+  else if (currentView === "trend") renderTrend();
   if (currentView === "dashboard") renderDashboard();
   if (isReqView) renderListStats();
   } catch(e) {
@@ -3624,6 +3933,18 @@ async function loadReqData() {
   } catch (e) { console.warn("[status] read failed:", e.message); }
   soRef.on("value", snap => {
     if (snap.val()) { STATUS_OV = snap.val(); render(); }
+  });
+
+  // 周环比快照（云端每日自动积累，写入 kbank-snapshots/{date}）
+  const snapRef = fb.db.ref("kbank-snapshots");
+  try {
+    const s = await snapRef.once("value");
+    const v = s.val();
+    if (v && typeof v === "object") { LIVE_SNAPSHOTS = v; render(); }
+  } catch (e) { console.warn("[snapshots] read failed:", e.message); }
+  snapRef.on("value", s => {
+    const v = s.val();
+    if (v && typeof v === "object") { LIVE_SNAPSHOTS = v; render(); }
   });
 }
 
