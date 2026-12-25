@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 
 # ============ 配置 ============
-EXCEL_PATH = '/Users/danafeng/Desktop/HSG/K Bank/【HSG】KBank GAP 差异需求文档_20261224_cleaned.xlsx'
+EXCEL_PATH = sys.argv[1] if len(sys.argv) > 1 else '/Users/danafeng/Desktop/HSG/K Bank/【HSG】KBank GAP 差异需求文档1225.xlsx'
 API_BASE = "https://hisun--k-bank-default-rtdb.asia-southeast1.firebasedatabase.app"
 GAPS_URL = f"{API_BASE}/kbank-gaps.json"
 ACTIONS_URL = f"{API_BASE}/kbank-actions.json"
