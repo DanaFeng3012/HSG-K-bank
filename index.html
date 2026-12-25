@@ -854,8 +854,8 @@
 
     <div class="dash-grid" style="margin-bottom:14px">
       <div class="dash-card span12">
-        <h3>Progress Trend <span class="dash-note">week over week · daily cloud snapshots</span></h3>
         <div id="dash-tr-kpis" class="dash-trkpis"></div>
+        <h3>Progress Trend <span class="dash-note">week over week · daily cloud snapshots</span></h3>
         <div class="dash-trendgrid">
           <div class="tr-box">
             <div class="tr-box-t">New Action Items per Week <em>grouped by Logged Date</em></div>
@@ -2514,8 +2514,8 @@ function renderDashTrend() {
   const kpis = latest ? [
     { l: "New Actions (This Week)", v: wNew.kbank + wNew.hsg + wNew.na, n: `KBank ${wNew.kbank} · HSG ${wNew.hsg} · N/A ${wNew.na}` },
     { l: "Closed vs Last Snapshot", v: prev ? latest.closed - prev.closed : "—", n: prev ? `Cumulative ${latest.closed}` : "No previous snapshot" },
-    { l: "Solution Provided", v: latest.sol == null ? "—" : latest.sol, n: latest.sol == null ? "历史快照未记录" : `${Math.round(latest.sol / (latest.gaps || 1) * 100)}% of GAP` },
-    { l: "GAP To Be Analyzed", v: latest.todo == null ? "—" : latest.todo, n: latest.todo == null ? "历史快照未记录" : `${Math.round(latest.todo / (latest.gaps || 1) * 100)}% of GAP` },
+    { l: "Solution Provided", v: latest.sol == null ? "—" : latest.sol, n: latest.sol == null ? "Not recorded in this snapshot" : `${Math.round(latest.sol / (latest.gaps || 1) * 100)}% of GAP` },
+    { l: "GAP To Be Analyzed", v: latest.todo == null ? "—" : latest.todo, n: latest.todo == null ? "Not recorded in this snapshot" : `${Math.round(latest.todo / (latest.gaps || 1) * 100)}% of GAP` },
     { l: "Remaining Actions", v: latest.open, n: `KBank ${latest.kb} · HSG ${latest.hsg}` },
     { l: "Latest Snapshot", v: latest.date.slice(5), n: `${snaps.length} snapshots` },
   ] : [{ l: "No Snapshot Yet", v: "—", n: "Waiting for daily auto snapshot" }];
