@@ -1,6 +1,6 @@
 # K Bank 需求追踪看板 · 项目进度日报
 
-> 自动生成于 **2026-12-24 17:00:58**
+> 自动生成于 **2026-12-25 17:03:12**
 > 数据源：Firebase Realtime Database（实时拉取）+ git 本地仓库
 > 部署地址：https://danafeng3012.github.io/HSG-K-bank/index.html
 
@@ -10,11 +10,11 @@
 
 | 指标 | 数值 |
 |------|------|
-| GAP 总数 | **149** |
+| GAP 总数 | **153** |
 | Action 总数 | **1133** |
-| Action 未关闭 | **81** · KBank 60 · HSG 21 · N/A 0 |
-| Action 关闭率 | 92.9% (1052/1133) |
-| Firebase 最近数据刷新 | 2026-12-24T09:00:49.000Z |
+| Action 未关闭 | **84** · KBank 63 · HSG 21 · N/A 0 |
+| Action 关闭率 | 92.6% (1049/1133) |
+| Firebase 最近数据刷新 | 2026-12-25T06:28:30.000Z |
 
 ## 二、GAP 模块分布
 
@@ -28,19 +28,21 @@
 | FX Report | 10 |
 | CIF | 7 |
 | Common | 5 |
+| Trade Finance | 4 |
 | Payment | 1 |
 
 ## 三、GAP 状态分布
 
 | 状态 | 数量 |
 |------|-----:|
-| 待行方确认方案 | 52 |
+| 待行方确认方案 | 54 |
 | 待分析 | 49 |
-| 需与行方沟通需求细节 | 18 |
 | 无需改造 | 17 |
+| 需与行方沟通需求细节 | 16 |
 | 重复需求 | 8 |
+| 待内部进行方案评审 | 5 |
 | 待行方提供材料 | 3 |
-| 需求设计中 | 2 |
+| 需求设计中 | 1 |
 
 ## 四、Open Action 按模块拆分
 
@@ -50,11 +52,11 @@
 | Deposit | 10 |
 | FX Report | 9 |
 | Payment | 9 |
-| Trade Finance | 6 |
+| Trade Finance | 8 |
 | Credit &Collateral | 6 |
 | CIF | 5 |
 | Common | 5 |
-| FX | 2 |
+| FX | 3 |
 | General Ledger | 2 |
 | Bond | 1 |
 
@@ -62,9 +64,9 @@
 
 | Owner | 总数 | Open | Closed |
 |-------|-----:|-----:|-------:|
-| KBank | 172 | 60 | 112 |
+| KBank | 175 | 63 | 112 |
 | HSG | 89 | 21 | 68 |
-| N/A | 872 | 0 | 872 |
+| N/A | 869 | 0 | 869 |
 
 ## 六、Git 仓库状态
 
@@ -72,12 +74,12 @@
 |----|----|
 | 当前分支 | `main` |
 | Remote | https://github.com/DanaFeng3012/HSG-K-bank |
-| 最新提交 | `22807ee fix(dashboard): 补回 mGap 声明，修复需求项全貌渲染时 ReferenceError 导致整页空白` |
+| 最新提交 | `9c631cb chore(sync): Excel 路径支持命令行参数，默认指向 1225 版 GAP 文档` |
 | 与 origin/main 差 | ahead 0 / behind 0 |
 
 **最近 10 次提交：**
 
-- `22807ee fix(dashboard): 补回 mGap 声明，修复需求项全貌渲染时 ReferenceError 导致整页空白`
+- `9c631cb chore(sync): Excel 路径支持命令行参数，默认指向 1225 版 GAP 文档`
 
 ## 七、已实现功能清单
 
@@ -98,8 +100,8 @@
 
 ## 九、每日快照日志
 
-### 2026-12-24 · Daily Snapshot
+### 2026-12-25 · Daily Snapshot
 
-- GAP 149 · Action 1133 · Open 81 (KBank 60 / HSG 21)
-- Action 关闭率 92.9%
-- 最新 commit: `22807ee fix(dashboard): 补回 mGap 声明，修复需求项全貌渲染时 ReferenceError 导致整页空白`
+- GAP 153 · Action 1133 · Open 84 (KBank 63 / HSG 21)
+- Action 关闭率 92.6%
+- 最新 commit: `9c631cb chore(sync): Excel 路径支持命令行参数，默认指向 1225 版 GAP 文档`
