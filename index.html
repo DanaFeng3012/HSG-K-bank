@@ -2335,7 +2335,7 @@ function wireDnD() {
 }
 
 /* TREND_DATA_START */
-const TREND_DATA = {"snapshots": [{"date": "2026-11-25", "gaps": 101, "sol": 3, "todo": 69, "ai": 653, "closed": 567, "open": 86, "kb": 47, "hsg": 39, "dated": 651, "source": "【HSG】KBank GAP 差异需求文档-261125.xlsx"}, {"date": "2026-11-27", "gaps": 101, "sol": 4, "todo": 34, "ai": 653, "closed": 589, "open": 64, "kb": 39, "hsg": 25, "dated": 651, "source": "【HSG】KBank GAP 差异需求文档-261127.xlsx"}, {"date": "2026-12-24", "gaps": 149, "sol": 52, "todo": 49, "ai": 1133, "closed": 1052, "open": 81, "kb": 60, "hsg": 21, "dated": 747, "source": "【HSG】KBank GAP 差异需求文档-1224.xlsx"}, {"date": "2026-12-25", "gaps": 149, "sol": 54, "todo": 49, "ai": 1133, "closed": 1052, "open": 81, "kb": 60, "hsg": 21, "dated": 747, "source": "【HSG】KBank GAP 差异需求文档.xlsx"}], "weeklyNew": [{"week": "2026-11-02", "kbank": 69, "hsg": 37, "na": 84}, {"week": "2026-11-09", "kbank": 23, "hsg": 18, "na": 246}, {"week": "2026-11-16", "kbank": 37, "hsg": 18, "na": 107}, {"week": "2026-11-23", "kbank": 13, "hsg": 0, "na": 0}, {"week": "2026-11-30", "kbank": 10, "hsg": 1, "na": 83}, {"week": "2026-12-07", "kbank": 1, "hsg": 0, "na": 0}], "meta": {"source": "【HSG】KBank GAP 差异需求文档.xlsx", "latest": "2026-12-25", "generated": "2026-12-25 10:44", "snapshotCount": 4, "dated": 747, "aiTotal": 1133, "statusCount": {"待行方确认方案": 54, "待行方提供材料": 3, "重复需求": 8, "需与行方沟通需求细节": 16, "无需改造": 17, "待分析": 49, "需求设计中": 2}}};
+const TREND_DATA = {"snapshots": [{"date": "2026-12-11", "gaps": 101, "sol": 48, "todo": null, "ai": 748, "closed": 705, "open": 43, "kb": 42, "hsg": 1, "dated": null, "source": "recovered-1211（GAP 状态为当时旧口径估算）"}], "weeklyNew": [{"week": "2026-11-02", "kbank": 69, "hsg": 37, "na": 84}, {"week": "2026-11-09", "kbank": 23, "hsg": 18, "na": 246}, {"week": "2026-11-16", "kbank": 37, "hsg": 18, "na": 107}, {"week": "2026-11-23", "kbank": 13, "hsg": 0, "na": 0}, {"week": "2026-11-30", "kbank": 10, "hsg": 1, "na": 83}, {"week": "2026-12-07", "kbank": 1, "hsg": 0, "na": 0}], "meta": {"source": "【HSG】KBank GAP 差异需求文档.xlsx", "latest": "2026-12-25", "generated": "2026-12-25 10:44", "snapshotCount": 4, "dated": 747, "aiTotal": 1133, "statusCount": {"待行方确认方案": 54, "待行方提供材料": 3, "重复需求": 8, "需与行方沟通需求细节": 16, "无需改造": 17, "待分析": 49, "需求设计中": 2}}};
 /* TREND_DATA_END */
 
 function trEl(tag, attrs, kids) {
@@ -2413,8 +2413,8 @@ function trStacked(host, rows, opt) {
 function trLines(host, series, labels, opt) {
   host.innerHTML = "";
   const W = 520, H = 270, pad = { l: 44, r: 12, t: 16, b: 44 };
-  const all = series.reduce((a, s2) => a.concat(s2.values), []);
-  const max = trNiceMax(Math.max.apply(null, all));
+  const all = series.reduce((a, s2) => a.concat(s2.values.filter(v => v != null && isFinite(v))), []);
+  const max = trNiceMax(Math.max.apply(null, all.length ? all : [1]));
   const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = labels.length;
   const s = trBox(W, H);
@@ -2429,12 +2429,21 @@ function trLines(host, series, labels, opt) {
     s.appendChild(trLabel(xAt(i), pad.t + ih + 17, trMd(lb), { "text-anchor": "middle", "font-size": 10.5 }));
   });
   series.forEach(se => {
-    const pts = se.values.map((v, i) => [xAt(i), pad.t + ih - ih * v / max]);
-    if (n > 1) s.appendChild(trEl("polyline", {
-      points: pts.map(p => p.join(",")).join(" "), fill: "none",
-      stroke: se.color, "stroke-width": 2.2, "stroke-linejoin": "round"
-    }));
+    const pts = se.values.map((v, i) => [xAt(i), (v == null || !isFinite(v)) ? null : pad.t + ih - ih * v / max]);
+    // 允许空值：遇到 null 断开，不画成 0
+    let seg = [];
+    const flush = arr => {
+      if (arr.length > 1) s.appendChild(trEl("polyline", {
+        points: arr.map(p => p.join(",")).join(" "), fill: "none",
+        stroke: se.color, "stroke-width": 2.2, "stroke-linejoin": "round"
+      }));
+    };
+    pts.forEach(p => {
+      if (p[1] == null) { flush(seg); seg = []; } else seg.push(p);
+    });
+    flush(seg);
     pts.forEach((p, i) => {
+      if (p[1] == null) return;
       const c = trEl("circle", { cx: p[0], cy: p[1], r: 3.6, fill: "#fff", stroke: se.color, "stroke-width": 2 });
       const tip = trEl("title", {});
       tip.textContent = labels[i] + " " + se.name + "：" + se.values[i];
@@ -2505,8 +2514,8 @@ function renderDashTrend() {
   const kpis = latest ? [
     { l: "New Actions (This Week)", v: wNew.kbank + wNew.hsg + wNew.na, n: `KBank ${wNew.kbank} · HSG ${wNew.hsg} · N/A ${wNew.na}` },
     { l: "Closed vs Last Snapshot", v: prev ? latest.closed - prev.closed : "—", n: prev ? `Cumulative ${latest.closed}` : "No previous snapshot" },
-    { l: "Solution Provided", v: latest.sol, n: `${Math.round(latest.sol / (latest.gaps || 1) * 100)}% of GAP` },
-    { l: "GAP To Be Analyzed", v: latest.todo, n: `${Math.round(latest.todo / (latest.gaps || 1) * 100)}% of GAP` },
+    { l: "Solution Provided", v: latest.sol == null ? "—" : latest.sol, n: latest.sol == null ? "历史快照未记录" : `${Math.round(latest.sol / (latest.gaps || 1) * 100)}% of GAP` },
+    { l: "GAP To Be Analyzed", v: latest.todo == null ? "—" : latest.todo, n: latest.todo == null ? "历史快照未记录" : `${Math.round(latest.todo / (latest.gaps || 1) * 100)}% of GAP` },
     { l: "Remaining Actions", v: latest.open, n: `KBank ${latest.kb} · HSG ${latest.hsg}` },
     { l: "Latest Snapshot", v: latest.date.slice(5), n: `${snaps.length} snapshots` },
   ] : [{ l: "No Snapshot Yet", v: "—", n: "Waiting for daily auto snapshot" }];
@@ -2585,14 +2594,15 @@ function renderTrend() {
 
   trTable("tr-tbl-snap",
     ["快照日期", "GAP 总数", "Solution Provided", "待分析 GAP", "Action 总数", "累计关闭", "剩余未关闭", "剩余-KBank", "剩余-HSG"],
-    snaps.map(s => [s.date, s.gaps, s.sol, s.todo, s.ai, s.closed, s.open, s.kb, s.hsg]));
+    snaps.map(s => [s.date, s.gaps, s.sol, s.todo == null ? "—" : s.todo, s.ai, s.closed, s.open, s.kb, s.hsg]));
 
+  const dlt = (x, y) => (x == null || y == null ? "—" : trSign(y - x));
   const deltas = [];
   for (let i = 1; i < snaps.length; i++) {
     const a = snaps[i - 1], b = snaps[i];
     const w = trSumWeeks(a.date, b.date);
     deltas.push([a.date + " → " + b.date, trDays(a.date, b.date), w.kbank, w.hsg,
-      trSign(b.closed - a.closed), trSign(b.sol - a.sol), trSign(b.todo - a.todo), trSign(b.ai - a.ai)]);
+      dlt(a.closed, b.closed), dlt(a.sol, b.sol), dlt(a.todo, b.todo), dlt(a.ai, b.ai)]);
   }
   trTable("tr-tbl-delta",
     ["区间", "天数", "新增 KBank", "新增 HSG", "关闭", "Solution 变化", "待分析变化", "Action 总数变化"], deltas);
