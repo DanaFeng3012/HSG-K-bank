@@ -769,7 +769,7 @@
       <b>口径说明</b>
       <ul>
         <li>GAP 总数：Gap Requirement List 中模块非空的需求行；Solution Provided＝「方案已内部确认」+「待行方确认方案」；待分析＝状态「待分析」。</li>
-        <li>Action Item 剩余＝Status 非 Closed，按 Owner 拆 KBank / HSG；每周新增按 Logged Date 归周，无记录日期者无法归周。</li>
+        <li>Action Item 剩余＝Status 非 Closed，按 Owner 拆 KBank / HSG；每周新增按 Logged Date 归周（周六~周五，标签取该周周五），无记录日期者无法归周。</li>
         <li>Action item 未记录关闭日期，每周关闭量＝相邻快照累计关闭之差；因此需要每周至少保存一个版本快照。</li>
         <li>数据由 <code>tools/weekly_trend/weekly_snapshot.py</code> 每周自动写入本页，无需手工维护。</li>
       </ul>
@@ -858,7 +858,7 @@
         <h3>Progress Trend <span class="dash-note">week over week · daily cloud snapshots</span></h3>
         <div class="dash-trendgrid">
           <div class="tr-box">
-            <div class="tr-box-t">New Action Items per Week <em>grouped by Logged Date</em></div>
+            <div class="tr-box-t">New Action Items per Week <em>grouped by Logged Date · weeks end Friday</em></div>
             <div id="dash-tr-week"></div>
           </div>
           <div class="tr-box">
@@ -2335,7 +2335,7 @@ function wireDnD() {
 }
 
 /* TREND_DATA_START */
-const TREND_DATA = {"snapshots": [{"date": "2026-12-11", "gaps": 101, "sol": 48, "todo": null, "ai": 748, "closed": 705, "open": 43, "kb": 42, "hsg": 1, "dated": null, "source": "recovered-1211（GAP 状态为当时旧口径估算）"}], "weeklyNew": [{"week": "2026-11-02", "kbank": 69, "hsg": 37, "na": 84}, {"week": "2026-11-09", "kbank": 23, "hsg": 18, "na": 246}, {"week": "2026-11-16", "kbank": 37, "hsg": 18, "na": 107}, {"week": "2026-11-23", "kbank": 13, "hsg": 0, "na": 0}, {"week": "2026-11-30", "kbank": 10, "hsg": 1, "na": 83}, {"week": "2026-12-07", "kbank": 1, "hsg": 0, "na": 0}], "meta": {"source": "【HSG】KBank GAP 差异需求文档.xlsx", "latest": "2026-12-25", "generated": "2026-12-25 10:44", "snapshotCount": 4, "dated": 747, "aiTotal": 1133, "statusCount": {"待行方确认方案": 54, "待行方提供材料": 3, "重复需求": 8, "需与行方沟通需求细节": 16, "无需改造": 17, "待分析": 49, "需求设计中": 2}}};
+const TREND_DATA = {"snapshots": [{"date": "2026-12-11", "gaps": 101, "sol": 48, "todo": null, "ai": 748, "closed": 705, "open": 43, "kb": 42, "hsg": 1, "dated": null, "source": "recovered-1211（GAP 状态为当时旧口径估算）"}], "weeklyNew": [{"week": "2026-11-06", "kbank": 69, "hsg": 37, "na": 84}, {"week": "2026-11-13", "kbank": 23, "hsg": 18, "na": 246}, {"week": "2026-11-20", "kbank": 37, "hsg": 18, "na": 107}, {"week": "2026-11-27", "kbank": 13, "hsg": 0, "na": 0}, {"week": "2026-12-04", "kbank": 10, "hsg": 1, "na": 83}, {"week": "2026-12-11", "kbank": 1, "hsg": 0, "na": 0}], "meta": {"source": "【HSG】KBank GAP 差异需求文档.xlsx", "latest": "2026-12-25", "generated": "2026-12-25 10:44", "snapshotCount": 4, "dated": 747, "aiTotal": 1133, "statusCount": {"待行方确认方案": 54, "待行方提供材料": 3, "重复需求": 8, "需与行方沟通需求细节": 16, "无需改造": 17, "待分析": 49, "需求设计中": 2}}};
 /* TREND_DATA_END */
 
 function trEl(tag, attrs, kids) {
@@ -2363,9 +2363,10 @@ function trChip(v) {
   const cls = v > 0 ? "up" : v < 0 ? "down" : "flat";
   return '<span class="tr-chip ' + cls + '">' + trSign(v) + "</span>";
 }
-function trMonday(dateStr) {
+// 周区间＝上周六 ~ 本周五，key 取该周周五日期（与快照 key 口径一致）
+function trWeekEnd(dateStr) {
   const d = new Date(dateStr);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
   return d.toISOString().slice(0, 10);
 }
 function trSumWeeks(from, to) {
@@ -2485,7 +2486,7 @@ function trWeeklyFromActions() {
   (REQ.actions || []).forEach(a => {
     const d = String(a.loggedDate || "").slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
-    const w = trMonday(d);
+    const w = trWeekEnd(d);
     const b = actBucketOf(a.owner);
     const k = w in out ? out[w] : (out[w] = { week: w, kbank: 0, hsg: 0, na: 0 });
     if (b === "KBank") k.kbank++; else if (b === "HSG") k.hsg++; else k.na++;
@@ -2507,7 +2508,7 @@ function renderDashTrend() {
   const bars = weekly.length ? weekly : (TREND_DATA.weeklyNew || []);
   const latest = snaps[snaps.length - 1] || null;
   const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
-  const weekStart = latest ? trMonday(latest.date) : null;
+  const weekStart = latest ? trWeekEnd(latest.date) : null;
   const wNew = bars.filter(w => w.week === weekStart)
     .reduce((a, w) => ({ kbank: a.kbank + w.kbank, hsg: a.hsg + w.hsg, na: a.na + w.na }), { kbank: 0, hsg: 0, na: 0 });
 
@@ -2553,7 +2554,7 @@ function renderTrend() {
   }
   const latest = snaps[snaps.length - 1];
   const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
-  const weekStart = trMonday(latest.date);
+  const weekStart = trWeekEnd(latest.date);
   const nw = trSumWeeks(weekStart.slice(0, 8) + "01", weekStart);
   const weekNew = (TREND_DATA.weeklyNew || []).filter(w => w.week === weekStart)
     .reduce((a, w) => ({ kbank: a.kbank + w.kbank, hsg: a.hsg + w.hsg, na: a.na + w.na }), { kbank: 0, hsg: 0, na: 0 });
