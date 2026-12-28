@@ -2531,7 +2531,7 @@ function trWeeklyFromActions() {
 }
 
 /* ---- 数据大盘英文文案映射（仅大盘生效，其他 tab 保持原样） ---- */
-const DASH_GROUP_EN = { signed: "Signed-off", pending: "Pending Bank", duplicate: "Duplicate", design: "In Design", nochange: "No Change", clarify: "To Be Analyzed" };
+const DASH_GROUP_EN = { signed: "Signed-off", pending: "Solution Provided", duplicate: "Duplicate", design: "In Design", nochange: "No Change", clarify: "Pending Bank Clarify" };
 const dashGroupLabel = g => DASH_GROUP_EN[g.key] || g.label;
 const dashModName = m => (m === "未填模块" ? "Unassigned" : m);
 
@@ -4175,19 +4175,20 @@ function actionsOfGap(gap) {
 const isOpenAction = a => !/closed/i.test(String(a.status || ""));
 const displayOwner = o => String(o ?? "").replace(/K\s*Bank/gi, "KBank");
 
-/* GAP 状态统一归为 5 类（全站唯一口径，按 Status 原文判定）
-   已 sign-off = 行方已确认方案
-   待确认      = 待行方确认方案 + 重复需求
-   待设计      = 需求设计中
+/* GAP 状态统一归为 6 类（全站唯一口径，按 Status 原文判定）
+   已 sign-off = 行方已确认方案 / 方案已内部确认
+   已提供方案  = 待行方确认方案 / 方案已完成内部评审
+   重复需求    = 重复需求
+   待设计      = 需求设计中 / 待内部进行方案评审
    无需改造    = 无需改造
-   待澄清      = 待分析 / 需与行方沟通需求细节 / 待行方提供材料 */
+   待行方澄清  = 待分析 / 需与行方沟通需求细节 / 待行方提供材料 */
 const GAP_GROUPS = [
   { key: "signed",   label: "已 sign-off",  short: "已 sign-off", color: "#12b76a" },
-  { key: "pending",  label: "待确认",        short: "待确认",      color: "#f79009" },
+  { key: "pending",  label: "已提供方案",    short: "已提供方案",   color: "#f79009" },
   { key: "duplicate", label: "重复需求",     short: "重复需求",    color: "#8a92a3" },
   { key: "design",   label: "待设计",        short: "待设计",      color: "#6172f3" },
   { key: "nochange", label: "无需改造",      short: "无需改造",    color: "#98a2b3" },
-  { key: "clarify",  label: "待澄清/待分析", short: "待澄清",      color: "#0ba5ec" },
+  { key: "clarify",  label: "待行方澄清",    short: "待行方澄清",  color: "#0ba5ec" },
 ];
 
 function gapGroupOf(g) {
@@ -4955,7 +4956,7 @@ function renderDashboard() {
     { icon: "📋", tint: "#eef1ff", label: "GAP Requirements",     value: gaps.length,         sub: "Total gap requirements" },
     { icon: "🧾", tint: "#fff4e6", label: "Total Action Items",   value: acts.length,         sub: "Total action items" },
     { icon: "⚠️", tint: "#ffeceb", label: "Open Action Items",    value: openActs.length,     subHTML: openSub },
-    { icon: "⏳", tint: "#fff4e6", label: "Pending Confirmation", value: stage.pending || 0,  sub: "Status: pending bank confirmation / internally reviewed" },
+    { icon: "⏳", tint: "#fff4e6", label: "Solution Provided", value: stage.pending || 0,  sub: "Solution provided, awaiting bank confirmation" },
     { icon: "📑", tint: "#f4f5f7", label: "Duplicate Requirements", value: stage.duplicate || 0, sub: "Status: duplicate requirement" },
     { icon: "✅", tint: "#e8f9f0", label: "Signed-off",           value: stage.signed || 0,   sub: "Solution confirmed by the bank" },
   ].map(k => `<div class="dash-kpi">
