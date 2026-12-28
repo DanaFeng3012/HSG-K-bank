@@ -122,9 +122,9 @@ def build_snapshot(date_str):
 
 
 def week_friday(d=None):
-    """取所在周的周五（周一为一周起点）。周五当天及之前 → 本周五；周六日 → 下周不跨，仍取本周五。"""
+    """最近一个已发生的周五（今天就是周五则取今天），不写未来日期"""
     d = d or dt.date.today()
-    return d + dt.timedelta(days=(4 - d.weekday()) % 7)
+    return d - dt.timedelta(days=(d.weekday() - 4) % 7)
 
 
 def main():

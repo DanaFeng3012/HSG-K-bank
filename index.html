@@ -2388,7 +2388,8 @@ function trWeekEnd(dateStr) {
 // 历史窗口：页面只保留最近 6 周，图表最多画 5 周，更早的进列表；更久的历史由云端脚本清理
 const TREND_KEEP_WEEKS = 6;
 const TREND_CHART_WEEKS = 5;
-const trSnapsKeep = snaps => (snaps || []).slice(-TREND_KEEP_WEEKS);
+const trTodayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const trSnapsKeep = snaps => (snaps || []).filter(s => !s.date || s.date <= trTodayStr()).slice(-TREND_KEEP_WEEKS);
 
 // 只取最近 n 周（锚定最新快照所在周的周五），缺失周补 0，保证周轴连续
 function trRecentWeeks(bars, anchor, n) {
@@ -4193,8 +4194,8 @@ function gapGroupOf(g) {
   const s = String(g.status || "");
   if (/行方已确认方案|方案已内部确认|已\s*sign|sign[\s-]?off/i.test(s)) return "signed";
   if (/重复需求/.test(s)) return "duplicate";
-  if (/待行方确认方案/.test(s)) return "pending";
-  if (/设计/.test(s)) return "design";
+  if (/待行方确认方案|方案已完成内部评审/.test(s)) return "pending";
+  if (/设计|待内部进行方案评审/.test(s)) return "design";
   if (/无需改造/.test(s)) return "nochange";
   return "clarify";
 }
@@ -4954,7 +4955,7 @@ function renderDashboard() {
     { icon: "📋", tint: "#eef1ff", label: "GAP Requirements",     value: gaps.length,         sub: "Total gap requirements" },
     { icon: "🧾", tint: "#fff4e6", label: "Total Action Items",   value: acts.length,         sub: "Total action items" },
     { icon: "⚠️", tint: "#ffeceb", label: "Open Action Items",    value: openActs.length,     subHTML: openSub },
-    { icon: "⏳", tint: "#fff4e6", label: "Pending Confirmation", value: stage.pending || 0,  sub: "Status: Pending Bank confirmation only" },
+    { icon: "⏳", tint: "#fff4e6", label: "Pending Confirmation", value: stage.pending || 0,  sub: "Status: pending bank confirmation / internally reviewed" },
     { icon: "📑", tint: "#f4f5f7", label: "Duplicate Requirements", value: stage.duplicate || 0, sub: "Status: duplicate requirement" },
     { icon: "✅", tint: "#e8f9f0", label: "Signed-off",           value: stage.signed || 0,   sub: "Solution confirmed by the bank" },
   ].map(k => `<div class="dash-kpi">

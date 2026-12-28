@@ -352,9 +352,9 @@ def parse_status_overview(rows, updated_at):
 
 
 def week_friday(d=None):
-    """本周五（周一为一周起点），周环比以周五版本为基准"""
+    """最近一个已发生的周五（今天就是周五则取今天），不写未来日期"""
     d = d or datetime.now().date()
-    return d + timedelta(days=(4 - d.weekday()) % 7)
+    return d - timedelta(days=(d.weekday() - 4) % 7)
 
 
 def build_snapshot(gaps, actions, date_str):
