@@ -26,7 +26,7 @@ TEMPLATE = os.path.join(BASE, 'template.html')
 PROJECT_DIR = os.path.dirname(os.path.dirname(BASE))
 OUTPUT = os.path.join(PROJECT_DIR, 'KBank_周环比趋势.html')
 SOURCE_DIR = '/Users/danafeng/Desktop/HSG/K Bank'
-SOLUTION = {'方案已内部确认', '待行方确认方案'}
+SOLUTION = {'待行方确认方案', '方案已内部确认', '方案已完成内部评审'}
 
 
 def norm_header(value):

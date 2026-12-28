@@ -4193,9 +4193,9 @@ const GAP_GROUPS = [
 
 function gapGroupOf(g) {
   const s = String(g.status || "");
-  if (/行方已确认方案|方案已内部确认|已\s*sign|sign[\s-]?off/i.test(s)) return "signed";
+  if (/行方已确认方案|已\s*sign|sign[\s-]?off/i.test(s)) return "signed";
   if (/重复需求/.test(s)) return "duplicate";
-  if (/待行方确认方案|方案已完成内部评审/.test(s)) return "pending";
+  if (/待行方确认方案|方案已内部确认|方案已完成内部评审/.test(s)) return "pending";
   if (/设计|待内部进行方案评审/.test(s)) return "design";
   if (/无需改造/.test(s)) return "nochange";
   return "clarify";

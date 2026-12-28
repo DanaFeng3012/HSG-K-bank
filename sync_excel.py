@@ -359,7 +359,7 @@ def week_friday(d=None):
 
 def build_snapshot(gaps, actions, date_str):
     """按 GAP/Action 当前状态生成一条周快照"""
-    solution_keys = ('行方已确认方案', '待行方确认方案', '方案已内部确认')
+    solution_keys = ('待行方确认方案', '方案已内部确认', '方案已完成内部评审')
     sol = sum(1 for g in gaps if any(k in str(g.get('status') or '') for k in solution_keys))
     todo = sum(1 for g in gaps if '待分析' in str(g.get('status') or ''))
     closed = sum(1 for a in actions if 'closed' in str(a.get('status') or '').lower())

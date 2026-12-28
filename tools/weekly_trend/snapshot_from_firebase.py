@@ -15,8 +15,8 @@ import urllib.request
 
 API_BASE = "https://hisun--k-bank-default-rtdb.asia-southeast1.firebasedatabase.app"
 
-# Solution Provided 口径：行方已确认 / 待行方确认 / 方案已内部确认
-SOLUTION_KEYWORDS = ("行方已确认方案", "待行方确认方案", "方案已内部确认")
+# Solution Provided 口径：待行方确认方案 / 方案已内部确认 / 方案已完成内部评审（行方已确认方案算 sign-off，不计入）
+SOLUTION_KEYWORDS = ("待行方确认方案", "方案已内部确认", "方案已完成内部评审")
 
 
 def fb_get(path):
