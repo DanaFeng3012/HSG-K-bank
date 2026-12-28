@@ -739,7 +739,7 @@
         <h3>GAP 趋势（快照对比）</h3>
         <div class="tr-legend">
           <span><i style="background:#4f6d8f"></i>GAP 总数</span>
-          <span><i style="background:#2f6f5e"></i>Solution Provided</span>
+          <span><i style="background:#2f6f5e"></i>已提供方案</span>
           <span><i style="background:#b4692a"></i>待分析</span>
         </div>
         <div id="tr-gap"></div>
@@ -768,7 +768,7 @@
     <div class="tr-note">
       <b>口径说明</b>
       <ul>
-        <li>GAP 总数：Gap Requirement List 中模块非空的需求行；Solution Provided＝「方案已内部确认」+「待行方确认方案」；待分析＝状态「待分析」。</li>
+        <li>GAP 总数：Gap Requirement List 中模块非空的需求行；已提供方案（Solution Provided）＝「待行方确认方案」+「方案已内部确认」+「方案已完成内部评审」；已 sign-off＝「行方已确认方案」；待行方澄清（Pending Bank Clarify）＝「待分析」+「需与行方沟通需求细节」+「待行方提供材料」；待分析＝仅字面状态「待分析」。</li>
         <li>Action Item 剩余＝Status 非 Closed，按 Owner 拆 KBank / HSG；每周新增按 Logged Date 归周（周六~周五，标签取该周周五），无记录日期者无法归周。</li>
         <li>Action item 未记录关闭日期，每周关闭量＝相邻快照累计关闭之差；因此需要每周至少保存一个版本快照。</li>
         <li>数据由 <code>tools/weekly_trend/weekly_snapshot.py</code> 每周自动写入本页，无需手工维护。</li>
@@ -2615,7 +2615,6 @@ function renderTrend() {
   const latest = snaps[snaps.length - 1];
   const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
   const weekStart = trWeekEnd(latest.date);
-  const nw = trSumWeeks(weekStart.slice(0, 8) + "01", weekStart);
   const weekNew = (TREND_DATA.weeklyNew || []).filter(w => w.week === weekStart)
     .reduce((a, w) => ({ kbank: a.kbank + w.kbank, hsg: a.hsg + w.hsg, na: a.na + w.na }), { kbank: 0, hsg: 0, na: 0 });
   const weekTotal = weekNew.kbank + weekNew.hsg + weekNew.na;
@@ -2630,10 +2629,10 @@ function renderTrend() {
   const cards = [
     { lab: "本周新增 Action", val: weekTotal, note: "KBank " + weekNew.kbank + " / HSG " + weekNew.hsg + " / N/A " + weekNew.na, chip: weekStart.slice(5) + " 起", flat: true },
     { lab: "本周关闭 Action", val: closedDelta === null ? "—" : closedDelta, note: prev ? "较 " + trMd(prev.date) + " 快照累计关闭差" : "暂无上期快照", chip: "累计 " + latest.closed, flat: true },
-    { lab: "Solution Provided", val: latest.sol, note: "总 GAP 的 " + Math.round(latest.sol / latest.gaps * 100) + "%", chip: prev ? trChip(latest.sol - prev.sol) : "—" },
-    { lab: "待分析 GAP", val: latest.todo, note: "占 GAP 总数 " + Math.round(latest.todo / latest.gaps * 100) + "%", chip: prev ? trChip(latest.todo - prev.todo) : "—" },
+    { lab: "已提供方案", val: latest.sol, note: "总 GAP 的 " + (latest.gaps ? Math.round(latest.sol / latest.gaps * 100) : 0) + "%", chip: prev ? trChip(latest.sol - prev.sol) : "—" },
+    { lab: "待分析 GAP", val: latest.todo, note: "占 GAP 总数 " + (latest.gaps ? Math.round(latest.todo / latest.gaps * 100) : 0) + "%", chip: prev ? trChip(latest.todo - prev.todo) : "—" },
     { lab: "剩余 Action Item", val: latest.open, note: "KBank " + latest.kb + " / HSG " + latest.hsg, chip: prev ? trChip(latest.open - prev.open) : "—" },
-    { lab: "GAP 总数", val: latest.gaps, note: "Solution " + latest.sol + " / 待分析 " + latest.todo, chip: prev ? trChip(latest.gaps - prev.gaps) : "—" },
+    { lab: "GAP 总数", val: latest.gaps, note: "已提供方案 " + latest.sol + " / 待分析 " + latest.todo, chip: prev ? trChip(latest.gaps - prev.gaps) : "—" },
     { lab: "Action Item 总数", val: latest.ai, note: "累计关闭 " + latest.closed, chip: prev ? trChip(latest.ai - prev.ai) : "—" }
   ];
   document.getElementById("tr-kpis").innerHTML = cards.map(c =>
@@ -2644,7 +2643,7 @@ function renderTrend() {
   trStacked(document.getElementById("tr-week"), trRecentWeeks(TREND_DATA.weeklyNew || [], weekStart, TREND_CHART_WEEKS));
   trLines(document.getElementById("tr-gap"), [
     { name: "GAP 总数", color: "#4f6d8f", values: chartSnaps.map(s => s.gaps) },
-    { name: "Solution Provided", color: "#2f6f5e", values: chartSnaps.map(s => s.sol) },
+    { name: "已提供方案", color: "#2f6f5e", values: chartSnaps.map(s => s.sol) },
     { name: "待分析", color: "#b4692a", values: chartSnaps.map(s => s.todo) }
   ], chartSnaps.map(s => s.date));
   trLines(document.getElementById("tr-ai"), [
@@ -2654,7 +2653,7 @@ function renderTrend() {
   ], chartSnaps.map(s => s.date));
 
   trTable("tr-tbl-snap",
-    ["快照日期", "GAP 总数", "Solution Provided", "待分析 GAP", "Action 总数", "累计关闭", "剩余未关闭", "剩余-KBank", "剩余-HSG"],
+    ["快照日期", "GAP 总数", "已提供方案", "待分析 GAP", "Action 总数", "累计关闭", "剩余未关闭", "剩余-KBank", "剩余-HSG"],
     snaps.map(s => [s.date, s.gaps, s.sol, s.todo == null ? "—" : s.todo, s.ai, s.closed, s.open, s.kb, s.hsg]));
 
   const dlt = (x, y) => (x == null || y == null ? "—" : trSign(y - x));
@@ -4846,6 +4845,15 @@ function renderStatusOverview() {
       gs.forEach(g => { c[gapGroupOf(g)]++; });
       return { m, moduleCn: r.moduleCn, total: num(r.total), gap: gs.length, ...c };
     });
+    /* Status Overview 表里没有、但 GAP 清单里存在的模块（如 Trade Finance）补行，避免 GAP 合计漏算 */
+    const seenMod = new Set(rowsA.map(r => r.m));
+    Object.keys(gapsByMod).forEach(m => {
+      if (seenMod.has(m)) return;
+      const gs = gapsByMod[m];
+      const c = { signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, clarify: 0 };
+      gs.forEach(g => { c[gapGroupOf(g)]++; });
+      rowsA.push({ m, moduleCn: m, total: 0, gap: gs.length, extra: true, ...c });
+    });
     const T = rowsA.reduce((t, r) => {
       const o = { total: t.total + r.total, gap: t.gap + r.gap };
       GAP_GROUPS.forEach(g => { o[g.key] = (t[g.key] || 0) + (r[g.key] || 0); });
@@ -4872,16 +4880,16 @@ function renderStatusOverview() {
         ${GAP_GROUPS.map(g => `<th><i class="dot" style="background:${g.color}"></i>${esc(dashGroupLabel(g))}</th>`).join("")}
         <th>GAP Share</th><th>Signed-off Share</th></tr></thead>
       <tbody>${rowsA.map(r => `<tr>
-        <td title="${esc(r.moduleCn || r.m)}">${esc(dashModName(r.m))}</td>
-        <td><b>${r.total}</b></td>
+        <td title="${esc(r.moduleCn || r.m)}">${esc(dashModName(r.m))}${r.extra ? ' <span class="dash-note">· not in Status Overview</span>' : ""}</td>
+        <td><b>${r.total || "—"}</b></td>
         ${cellT(r.gap, mGap)}${GAP_GROUPS.map(g => cellT(r[g.key] || 0, maxOf(g.key))).join("")}
-        <td>${pct(r.gap, r.total)}%</td>
-        <td>${pct(r.signed || 0, r.gap)}%</td></tr>`).join("")}
+        <td>${r.total ? pct(r.gap, r.total) + "%" : "—"}</td>
+        <td>${r.gap ? pct(r.signed || 0, r.gap) + "%" : "—"}</td></tr>`).join("")}
         <tr class="total"><td>Total</td><td>${T.total}</td><td>${T.gap}</td>
           ${GAP_GROUPS.map(g => `<td>${T[g.key] || 0}</td>`).join("")}
           <td>${pct(T.gap, T.total)}%</td><td>${pct(T.signed || 0, T.gap)}%</td></tr>
       </tbody></table>
-      <div class="so-chart-note">Stage columns are counted live from GAP List Status (5 buckets); total requirements come from the Excel "Status Overview" sheet</div>`;
+      <div class="so-chart-note">Stage columns are counted live from GAP List Status (6 buckets); total requirements come from the Excel "Status Overview" sheet</div>`;
   }
 
   /* ---------- 二、功能清单覆盖 ---------- */
