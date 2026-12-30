@@ -407,7 +407,7 @@
   .dash-head h2 { font-size: 17px; font-weight: 650; letter-spacing: -.01em; color: #101828; }
   .dash-head p { color: #98a2b3; font-size: 12px; margin-top: 4px; }
 
-  .dash-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .dash-kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
   .dash-kpi { background: #fff; border: 1px solid #e7eaf0; border-radius: 14px;
     padding: 14px 16px 14px; box-shadow: 0 2px 8px rgba(16, 24, 40, .05);
     transition: box-shadow .16s ease, transform .16s ease; }
@@ -4976,9 +4976,13 @@ function renderDashboard() {
   const openSub = `<span class="k-own kb">KBank ${openBy.KBank}</span><span class="k-sep">·</span><span class="k-own hsg">HSG ${openBy.HSG}</span>` +
     (openBy["N/A"] ? `<span class="k-sep">·</span><span class="k-own">N/A ${openBy["N/A"]}</span>` : "");
 
+  const pgTotal = Object.keys((STATUS_OV && STATUS_OV.postGa) || {})
+    .reduce((a, k) => a + (Number(STATUS_OV.postGa[k]) || 0), 0);
+
   kpiHost.innerHTML = [
     { icon: "📋", tint: "#eef1ff", label: "GAP Requirements",     value: gaps.length,         sub: "Total gap requirements" },
     { icon: "🧾", tint: "#fff4e6", label: "Total Action Items",   value: acts.length,         sub: "Total action items" },
+    { icon: "🎯", tint: "#eaf4ff", label: "Post-GA Mandatory",    value: pgTotal,             sub: "Excl. IF Duplicate = Y" },
     { icon: "⚠️", tint: "#ffeceb", label: "Open Action Items",    value: openActs.length,     subHTML: openSub },
     { icon: "⏳", tint: "#fff4e6", label: "Solution Provided", value: stage.pending || 0,  sub: "Solution provided, awaiting bank confirmation" },
     { icon: "📑", tint: "#f4f5f7", label: "Duplicate Requirements", value: stage.duplicate || 0, sub: "Status: duplicate requirement" },
