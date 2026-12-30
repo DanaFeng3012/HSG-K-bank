@@ -23,6 +23,11 @@ W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 # 文档里的模块名 → 看板模块名
 MODULE_MAP = {"GL": "General Ledger", "CREDIT": "Credit &Collateral", "PY": "Payment"}
 
+# 文档数值与最终确认口径不一致时的人工覆盖（Credit 以业务确认为准）
+OVERRIDES = {
+    "Credit &Collateral": {"total": 161, "supported": 149, "customization": 9, "pendingBank": 4, "dropped": 1},
+}
+
 
 def fb_get(path):
     with urllib.request.urlopen(f"{API_BASE}/{path}.json", timeout=30) as r:
@@ -96,6 +101,7 @@ def main():
             print(f"⚠️ 跳过 {os.path.basename(f)}: {e}")
             continue
         if got:
+            got.update(OVERRIDES.get(got["module"], {}))
             rows.append(got)
             print(f"   {got['module']}: 总 {got['total']} · Supported {got['supported']} · "
                   f"客制化 {got['customization']} · 待行方 {got['pendingBank']} · Dropped {got['dropped']}")
