@@ -1,6 +1,6 @@
 # K Bank 需求追踪看板 · 项目进度日报
 
-> 自动生成于 **2026-12-29 17:42:58**
+> 自动生成于 **2026-12-30 17:26:54**
 > 数据源：Firebase Realtime Database（实时拉取）+ git 本地仓库
 > 部署地址：https://danafeng3012.github.io/HSG-K-bank/index.html
 
@@ -11,10 +11,10 @@
 | 指标 | 数值 |
 |------|------|
 | GAP 总数 | **186** |
-| Action 总数 | **1137** |
-| Action 未关闭 | **92** · KBank 66 · HSG 25 · N/A 1 |
-| Action 关闭率 | 91.9% (1045/1137) |
-| Firebase 最近数据刷新 | 2026-12-28T02:13:04.000Z |
+| Action 总数 | **1139** |
+| Action 未关闭 | **87** · KBank 63 · HSG 24 · N/A 0 |
+| Action 关闭率 | 92.4% (1052/1139) |
+| Firebase 最近数据刷新 | 2026-12-30T10:10:36.000Z |
 
 ## 二、GAP 模块分布
 
@@ -24,24 +24,24 @@
 | Trade Finance | 37 |
 | FX | 23 |
 | General Ledger | 22 |
-| Credit &Collateral | 19 |
+| Credit &Collateral | 18 |
 | Deposit | 14 |
 | FX Report | 10 |
 | CIF | 7 |
 | Common | 5 |
-| Payment | 1 |
+| Payment | 2 |
 
 ## 三、GAP 状态分布
 
 | 状态 | 数量 |
 |------|-----:|
-| 待分析 | 80 |
-| 待行方确认方案 | 54 |
+| 待分析 | 79 |
+| 待行方确认方案 | 53 |
 | 无需改造 | 17 |
 | 需与行方沟通需求细节 | 16 |
-| 重复需求 | 8 |
+| 重复需求 | 9 |
+| 待内部进行方案评审 | 5 |
 | 待行方提供材料 | 4 |
-| 待内部进行方案评审 | 4 |
 | 需求设计中 | 2 |
 | 方案已完成内部评审 | 1 |
 
@@ -50,25 +50,25 @@
 | 模块 | Open 数 |
 |------|-------:|
 | Treasury&MM | 26 |
-| Trade Finance | 13 |
+| Trade Finance | 12 |
 | Deposit | 10 |
 | FX Report | 9 |
-| Payment | 9 |
+| Payment | 8 |
 | Credit &Collateral | 6 |
 | CIF | 5 |
 | Common | 5 |
-| FX | 3 |
 | Trade Finance business scenario | 3 |
-| General Ledger | 2 |
+| FX | 1 |
+| General Ledger | 1 |
 | Bond | 1 |
 
 ## 五、Action Owner 分布（含 Open/Closed）
 
 | Owner | 总数 | Open | Closed |
 |-------|-----:|-----:|-------:|
-| KBank | 180 | 66 | 114 |
-| HSG | 94 | 25 | 69 |
-| N/A | 863 | 1 | 862 |
+| KBank | 180 | 63 | 117 |
+| HSG | 94 | 24 | 70 |
+| N/A | 865 | 0 | 865 |
 
 ## 六、Git 仓库状态
 
@@ -76,12 +76,12 @@
 |----|----|
 | 当前分支 | `main` |
 | Remote | https://github.com/DanaFeng3012/HSG-K-bank |
-| 最新提交 | `0358958 📊 Daily progress update (2026-12-28)` |
+| 最新提交 | `ef80147 feat(dashboard): KPI 行新增 Post-GA Mandatory 总数卡（排除 IF Duplicate）` |
 | 与 origin/main 差 | ahead 0 / behind 0 |
 
 **最近 10 次提交：**
 
-- `0358958 📊 Daily progress update (2026-12-28)`
+- `ef80147 feat(dashboard): KPI 行新增 Post-GA Mandatory 总数卡（排除 IF Duplicate）`
 
 ## 七、已实现功能清单
 
@@ -102,8 +102,8 @@
 
 ## 九、每日快照日志
 
-### 2026-12-29 · Daily Snapshot
+### 2026-12-30 · Daily Snapshot
 
-- GAP 186 · Action 1137 · Open 92 (KBank 66 / HSG 25)
-- Action 关闭率 91.9%
-- 最新 commit: `0358958 📊 Daily progress update (2026-12-28)`
+- GAP 186 · Action 1139 · Open 87 (KBank 63 / HSG 24)
+- Action 关闭率 92.4%
+- 最新 commit: `ef80147 feat(dashboard): KPI 行新增 Post-GA Mandatory 总数卡（排除 IF Duplicate`
