@@ -73,6 +73,33 @@ def prune_snapshots(keep=6):
     if not old:
         print(f"   🧹 快照 {len(keys)} 个，未超过 {keep} 周，无需清理")
 
+# ============ 大盘基数：Post-GA Mandatory（排除 IF Duplicate） ============
+def post_ga_by_module(action_rows):
+    """按模块统计 Action Item List 中 Column M(IF Duplicate)≠Y 且 Column Q(Post-GA Mandatory)=Mandatory 的条数"""
+    if len(action_rows) < 2:
+        return {}
+    hdr = action_rows[0]
+    def col_of(name, default):
+        for c, v in hdr.items():
+            if str(v).strip().lower() == name:
+                return c
+        return default
+    c_mod = col_of('module', 'B')
+    c_dup = col_of('if duplicate', 'M')
+    c_pga = col_of('post-ga mandatory', 'Q')
+    out = {}
+    for r in action_rows[1:]:
+        m = str(r.get(c_mod, '')).strip()
+        if not m:
+            continue
+        out.setdefault(m, 0)
+        if str(r.get(c_dup, '')).strip().upper() == 'Y':
+            continue
+        if str(r.get(c_pga, '')).strip().lower() != 'mandatory':
+            continue
+        out[m] += 1
+    return out
+
 # ============ 解析 Excel ============
 def parse_xlsx(path):
     with zipfile.ZipFile(path) as z:
@@ -409,6 +436,11 @@ def main():
     # 3. Status Overview 两张汇总表
     so_rows = sheets.get('Status Overview', [])
     status_ov = parse_status_overview(so_rows, datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.000Z'))
+    post_ga = post_ga_by_module(action_rows)
+    status_ov['postGa'] = post_ga
+    print(f'\n🎯 大盘基数（Post-GA Mandatory，排除 IF Duplicate）→ {sum(post_ga.values())} 条')
+    for m, c in sorted(post_ga.items(), key=lambda x: -x[1]):
+        print(f'   {m}: {c}')
     rq_n = len(status_ov['requirement']['rows'])
     fs_n = len(status_ov['functional']['rows'])
     print(f'\n📊 Status Overview → 需求项全貌 {rq_n} 个模块 / 功能清单覆盖 {fs_n} 个模块')

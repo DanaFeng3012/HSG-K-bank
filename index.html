@@ -4841,17 +4841,30 @@ function renderStatusOverview() {
       const m = g.module || "未填模块";
       (gapsByMod[m] = gapsByMod[m] || []).push(g);
     });
+    /* 大盘基数＝Action Item List 中 Post-GA Mandatory（排除 IF Duplicate=Y），按模块统计 */
+    const pgRaw = (STATUS_OV && STATUS_OV.postGa) || {};
+    const pgMap = {};
+    Object.keys(pgRaw).forEach(k => { pgMap[normModuleName(k)] = Number(pgRaw[k]) || 0; });
     const rowsA = rq.map(r => {
       const m = r.module || r.moduleCn;
       const gs = gapsByMod[m] || [];
       const c = { signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, analyze: 0, clarify: 0 };
       gs.forEach(g => { c[gapGroupOf(g)]++; });
-      return { m, moduleCn: r.moduleCn, total: num(r.total), gap: gs.length, ...c };
+      return { m, moduleCn: r.moduleCn, total: pgMap[m] != null ? pgMap[m] : num(r.total), gap: gs.length, ...c };
     });
-    /* Status Overview 表里没有、但 GAP 清单里存在的模块（如 Trade Finance）补行，避免 GAP 合计漏算 */
+    /* Post-GA 基数里有、需求项全貌表里没有的模块（Trade Finance / Bond 等）补行 */
     const seenMod = new Set(rowsA.map(r => r.m));
-    Object.keys(gapsByMod).forEach(m => {
+    Object.keys(pgMap).forEach(m => {
       if (seenMod.has(m)) return;
+      const gs = gapsByMod[m] || [];
+      if (!pgMap[m] && !gs.length) return;
+      const c = { signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, analyze: 0, clarify: 0 };
+      gs.forEach(g => { c[gapGroupOf(g)]++; });
+      rowsA.push({ m, moduleCn: m, total: pgMap[m], gap: gs.length, extra: true, ...c });
+    });
+    /* GAP 清单里有、但上面两类都没有的模块，补行避免 GAP 合计漏算 */
+    Object.keys(gapsByMod).forEach(m => {
+      if (rowsA.some(r => r.m === m)) return;
       const gs = gapsByMod[m];
       const c = { signed: 0, pending: 0, duplicate: 0, design: 0, nochange: 0, analyze: 0, clarify: 0 };
       gs.forEach(g => { c[gapGroupOf(g)]++; });
@@ -4892,7 +4905,7 @@ function renderStatusOverview() {
           ${GAP_GROUPS.map(g => `<td>${T[g.key] || 0}</td>`).join("")}
           <td>${pct(T.gap, T.total)}%</td><td>${pct(T.signed || 0, T.gap)}%</td></tr>
       </tbody></table>
-      <div class="so-chart-note">Stage columns are counted live from GAP List Status (6 buckets); total requirements come from the Excel "Status Overview" sheet</div>`;
+      <div class="so-chart-note">Total Reqs = Action Item List · Post-GA Mandatory (excl. IF Duplicate = Y); stage columns counted live from GAP List Status (7 buckets)</div>`;
   }
 
   /* ---------- 二、功能清单覆盖 ---------- */
